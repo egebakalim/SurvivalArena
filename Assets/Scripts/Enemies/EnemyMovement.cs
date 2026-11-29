@@ -8,6 +8,9 @@ public sealed class EnemyMovement : MonoBehaviour
     private Transform target;
     private EnemyDefinition definition;
     private EnemySpawner owner;
+    private Health health;
+
+    public bool IsTargetable => isActiveAndEnabled && health && health.isActiveAndEnabled && health.IsAlive;
 
     private void Awake()
     {
@@ -19,6 +22,7 @@ public sealed class EnemyMovement : MonoBehaviour
     public void Initialize(Transform player, EnemyDefinition settings, EnemySpawner spawner = null)
     {
         if (owner) owner.Unregister(this);
+        health = GetComponent<Health>();
         target = player;
         definition = settings;
         owner = spawner;

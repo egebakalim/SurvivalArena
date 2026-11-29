@@ -99,6 +99,22 @@ public sealed class EnemySpawner : MonoBehaviour
         return false;
     }
 
+    public EnemyMovement NearestEnemy(Vector2 origin, float range)
+    {
+        if (range <= 0f) return null;
+        float bestSquared = range * range;
+        EnemyMovement nearest = null;
+        foreach (var enemy in active)
+        {
+            if (!enemy || !enemy.IsTargetable) continue;
+            float squared = ((Vector2)enemy.transform.position - origin).sqrMagnitude;
+            if (squared > bestSquared) continue;
+            nearest = enemy;
+            bestSquared = squared;
+        }
+        return nearest;
+    }
+
     internal bool TryRegister(EnemyMovement enemy) =>
         active.Contains(enemy) || (ActiveCount < maxActiveEnemies && active.Add(enemy));
 
