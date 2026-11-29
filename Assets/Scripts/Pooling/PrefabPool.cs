@@ -65,14 +65,15 @@ public abstract class PrefabPool<T> : MonoBehaviour where T : Component
         return true;
     }
 
-    internal void Return(T item)
+    internal bool Return(T item)
     {
         // Ownership is checked in player builds too. Remove the lease before callbacks run.
-        if (stock == null || !leased.Remove(item)) return;
+        if (stock == null || !leased.Remove(item)) return false;
         item.gameObject.SetActive(false);
         ClearRuntimeState(item);
         item.transform.SetParent(storage, false);
         stock.Release(item);
+        return true;
     }
 
     protected abstract void ClearRuntimeState(T item);

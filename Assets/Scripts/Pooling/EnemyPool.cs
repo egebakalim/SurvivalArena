@@ -2,6 +2,14 @@ using UnityEngine;
 
 public sealed class EnemyPool : PrefabPool<EnemyLife>
 {
+    public event System.Action<Vector2> EnemyKilled;
+
+    internal void ReturnKilled(EnemyLife enemy)
+    {
+        Vector2 position = enemy.transform.position;
+        if (Return(enemy)) EnemyKilled?.Invoke(position);
+    }
+
     public bool TrySpawn(Vector2 position, Health player, EnemyDefinition definition, EnemySpawner spawner)
     {
         if (!player || !definition || !spawner || !spawner.HasCapacity || !TryRent(position, out var enemy)) return false;

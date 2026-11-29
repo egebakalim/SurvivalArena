@@ -16,7 +16,7 @@ public sealed class PlayerDeath : MonoBehaviour
 
     private void OnDisable() => health.Died -= StopPlayer;
 
-    private void StopPlayer()
+    public void StopPlayer()
     {
         GetComponent<PlayerInputReader>().enabled = false;
         GetComponent<PlayerMovement>().enabled = false;

@@ -39,7 +39,7 @@ public sealed class EnemyLife : MonoBehaviour
 
     private void Release()
     {
-        if (owner) owner.Return(this);
+        if (owner) owner.ReturnKilled(this);
     }
 
     internal void ClearLease()
