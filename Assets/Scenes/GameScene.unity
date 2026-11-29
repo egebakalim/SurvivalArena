@@ -65396,6 +65396,59 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 80, y: 1}
   m_EdgeRadius: 0
+--- !u!1 &1588751259
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1588751261}
+  - component: {fileID: 1588751260}
+  m_Layer: 0
+  m_Name: EnemySpawner
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1588751260
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1588751259}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a063494615694a04b6324668535e88bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemySpawner
+  player: {fileID: 426885480}
+  worldCamera: {fileID: 519420031}
+  arena: {fileID: 1144975973}
+  enemyPrefab: {fileID: 5314758386633714527, guid: 764644d24879b48d6beeecb656ec9de6, type: 3}
+  definition: {fileID: 11400000, guid: d5f8199c9603a49bbb3a1c27fb13efb2, type: 2}
+  spawnInterval: 0.8
+  enemiesPerSpawn: 1
+  maxActiveEnemies: 60
+  offscreenMargin: 1.5
+--- !u!4 &1588751261
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1588751259}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1884662770
 GameObject:
   m_ObjectHideFlags: 0
@@ -65578,3 +65631,4 @@ SceneRoots:
   - {fileID: 721554158}
   - {fileID: 1231165844}
   - {fileID: 1144975974}
+  - {fileID: 1588751261}

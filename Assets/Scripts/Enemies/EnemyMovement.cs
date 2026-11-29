@@ -1,0 +1,48 @@
+using UnityEngine;
+
+[DisallowMultipleComponent]
+[RequireComponent(typeof(Rigidbody2D))]
+public sealed class EnemyMovement : MonoBehaviour
+{
+    private Rigidbody2D body;
+    private Transform target;
+    private EnemyDefinition definition;
+    private EnemySpawner owner;
+
+    private void Awake()
+    {
+        body = GetComponent<Rigidbody2D>();
+        body.gravityScale = 0f;
+        body.freezeRotation = true;
+    }
+
+    public void Initialize(Transform player, EnemyDefinition settings, EnemySpawner spawner = null)
+    {
+        if (owner) owner.Unregister(this);
+        target = player;
+        definition = settings;
+        owner = spawner;
+        if (isActiveAndEnabled) RegisterWithOwner();
+    }
+
+    private void OnEnable() => RegisterWithOwner();
+
+    private void RegisterWithOwner()
+    {
+        // Reactivation needs a slot too: a replacement may already have spawned.
+        if (owner && !owner.TryRegister(this))
+            enabled = false;
+    }
+
+    private void FixedUpdate()
+    {
+        Vector2 direction = target ? (Vector2)target.position - body.position : Vector2.zero;
+        body.linearVelocity = definition ? direction.normalized * definition.MovementSpeed : Vector2.zero;
+    }
+
+    private void OnDisable()
+    {
+        if (body) body.linearVelocity = Vector2.zero;
+        if (owner) owner.Unregister(this);
+    }
+}
