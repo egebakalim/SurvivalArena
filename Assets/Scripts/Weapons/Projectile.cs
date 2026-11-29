@@ -13,17 +13,19 @@ public sealed class Projectile : MonoBehaviour
     private float remaining;
     private int damage;
     private bool flying;
+    private ProjectilePool owner;
 
-    private void Awake() => body = GetComponent<Rigidbody2D>();
-
-    public void Initialize(Vector2 heading, int hitDamage, float travelSpeed, float lifetime)
+    internal void Prepare(ProjectilePool pool, Vector2 heading, int hitDamage, float travelSpeed, float lifetime)
     {
+        if (!body) body = GetComponent<Rigidbody2D>();
+        owner = pool;
+        enabled = true;
+        body.simulated = true;
+        body.position = transform.position;
+        body.rotation = 0f;
+        body.angularVelocity = 0f;
+        body.linearVelocity = Vector2.zero;
         direction = heading.normalized;
-        if (direction == Vector2.zero || hitDamage <= 0 || travelSpeed <= 0 || lifetime <= 0)
-        {
-            Release();
-            return;
-        }
         damage = hitDamage;
         speed = travelSpeed;
         remaining = lifetime;
@@ -68,7 +70,13 @@ public sealed class Projectile : MonoBehaviour
 
     private void Release()
     {
-        gameObject.SetActive(false);
-        Destroy(gameObject);
+        if (owner) owner.Return(this);
+    }
+
+    internal void ClearLease()
+    {
+        owner = null;
+        flying = false;
+        hits.Clear();
     }
 }

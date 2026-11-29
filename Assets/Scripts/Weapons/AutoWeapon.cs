@@ -4,13 +4,14 @@ public sealed class AutoWeapon : MonoBehaviour
 {
     [SerializeField] private WeaponDefinition definition;
     [SerializeField] private EnemySpawner targets;
+    [SerializeField] private ProjectilePool pool;
     [SerializeField] private Health wielder;
     private double nextCheck;
 
     private void Start()
     {
-        if (definition && definition.ProjectilePrefab && targets && wielder) return;
-        Debug.LogError("Assign a weapon definition with a projectile, enemy spawner and wielder health.", this);
+        if (definition && definition.ProjectilePrefab && pool && pool.Prefab == definition.ProjectilePrefab && targets && wielder) return;
+        Debug.LogError("Assign a weapon definition with a projectile, matching pool, enemy spawner and wielder health.", this);
         enabled = false;
     }
 
@@ -28,9 +29,8 @@ public sealed class AutoWeapon : MonoBehaviour
         }
 
         Vector2 direction = (Vector2)target.transform.position - origin;
-        var bolt = Instantiate(definition.ProjectilePrefab, origin, Quaternion.identity);
         // A target exactly at the muzzle is already inside the first sweep.
-        bolt.Initialize(direction.sqrMagnitude > 0.000001f ? direction : Vector2.right,
+        pool.TryFire(origin, direction.sqrMagnitude > 0.000001f ? direction : Vector2.right,
             definition.Damage, definition.ProjectileSpeed, definition.ProjectileLifetime);
         nextCheck = now + definition.AttackInterval;
     }

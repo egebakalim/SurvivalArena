@@ -21,12 +21,19 @@ public sealed class EnemyMovement : MonoBehaviour
 
     public void Initialize(Transform player, EnemyDefinition settings, EnemySpawner spawner = null)
     {
-        if (owner) owner.Unregister(this);
-        health = GetComponent<Health>();
+        if (owner && isActiveAndEnabled) owner.Unregister(this);
+        if (!health) health = GetComponent<Health>();
         target = player;
         definition = settings;
         owner = spawner;
         if (isActiveAndEnabled) RegisterWithOwner();
+    }
+
+    internal void ClearLease()
+    {
+        owner = null;
+        target = null;
+        definition = null;
     }
 
     private void OnEnable() => RegisterWithOwner();

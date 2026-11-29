@@ -9,6 +9,7 @@ public sealed class EnemySpawner : MonoBehaviour
     [SerializeField] private Camera worldCamera;
     [SerializeField] private ArenaBounds arena;
     [SerializeField] private EnemyMovement enemyPrefab;
+    [SerializeField] private EnemyPool pool;
     [SerializeField] private EnemyDefinition definition;
     [SerializeField, Min(0.01f)] private float spawnInterval = 0.8f;
     [SerializeField, Min(1)] private int enemiesPerSpawn = 1;
@@ -22,15 +23,16 @@ public sealed class EnemySpawner : MonoBehaviour
     private float remaining;
 
     public int ActiveCount => active.Count;
+    internal bool HasCapacity => ActiveCount < maxActiveEnemies;
 
     private void Start()
     {
         if (!player || !player.TryGetComponent(out playerHealth) || !worldCamera || !worldCamera.orthographic || !arena || !enemyPrefab || !definition ||
-            !enemyPrefab.TryGetComponent<EnemyLife>(out _) ||
+            !pool || !enemyPrefab.TryGetComponent<EnemyLife>(out var life) || pool.Prefab != life ||
             !enemyPrefab.TryGetComponent<SpriteRenderer>(out var sprite) ||
             !enemyPrefab.TryGetComponent<CircleCollider2D>(out var circle))
         {
-            Debug.LogError("Assign a player with Health, orthographic camera, arena, definition and enemy prefab with EnemyLife, sprite and circle collider.", this);
+            Debug.LogError("Assign a matching enemy pool, player with Health, orthographic camera, arena, definition and enemy prefab with EnemyLife, sprite and circle collider.", this);
             enabled = false;
             return;
         }
@@ -68,9 +70,7 @@ public sealed class EnemySpawner : MonoBehaviour
         for (int i = 0; i < enemiesPerSpawn && ActiveCount < maxActiveEnemies; i++)
         {
             if (!TryChoosePosition(perimeter, limits, out Vector2 position)) break;
-            var enemy = Instantiate(enemyPrefab, position, Quaternion.identity);
-            enemy.GetComponent<EnemyLife>().Initialize(playerHealth, definition);
-            enemy.Initialize(player, definition, this);
+            if (!pool.TrySpawn(position, playerHealth, definition, this)) break;
         }
     }
 
