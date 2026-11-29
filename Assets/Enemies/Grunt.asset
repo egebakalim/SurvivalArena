@@ -14,3 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyDefinition
   displayName: Grunt
   movementSpeed: 2.2
+  maximumHealth: 20
+  contactDamage: 10
+  contactCooldown: 1

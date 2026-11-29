@@ -13,6 +13,9 @@ GameObject:
   - component: {fileID: 2284726499965145175}
   - component: {fileID: 3259243083440094668}
   - component: {fileID: 5314758386633714527}
+  - component: {fileID: 4374423716401474786}
+  - component: {fileID: 4293478734241375082}
+  - component: {fileID: 2422393870737488585}
   m_Layer: 0
   m_Name: Grunt
   m_TagString: Untagged
@@ -118,7 +121,7 @@ Rigidbody2D:
     serializedVersion: 2
     m_Bits: 0
   m_Interpolate: 1
-  m_SleepingMode: 1
+  m_SleepingMode: 0
   m_CollisionDetection: 0
   m_Constraints: 4
 --- !u!58 &3259243083440094668
@@ -169,3 +172,41 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fbf40c1739824ddeb2414d3d3dc8ff42, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyMovement
+--- !u!114 &4374423716401474786
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7510476944248371384}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2de401ba027b48899e6d1d455f9a92bb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Health
+  maximumHealth: 20
+  invulnerabilityDuration: 0
+--- !u!114 &4293478734241375082
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7510476944248371384}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9839bc2c465642b4b5ef1e6d5b896330, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyContactDamage
+--- !u!114 &2422393870737488585
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7510476944248371384}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1fd8090ac08e40a6ac34114460d6474d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyLife

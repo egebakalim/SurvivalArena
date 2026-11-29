@@ -17,6 +17,7 @@ public sealed class EnemySpawner : MonoBehaviour
 
     private const int MaxAttempts = 16;
     private readonly HashSet<EnemyMovement> active = new();
+    private Health playerHealth;
     private Vector2 halfExtents;
     private float remaining;
 
@@ -24,11 +25,12 @@ public sealed class EnemySpawner : MonoBehaviour
 
     private void Start()
     {
-        if (!player || !worldCamera || !worldCamera.orthographic || !arena || !enemyPrefab || !definition ||
+        if (!player || !player.TryGetComponent(out playerHealth) || !worldCamera || !worldCamera.orthographic || !arena || !enemyPrefab || !definition ||
+            !enemyPrefab.TryGetComponent<EnemyLife>(out _) ||
             !enemyPrefab.TryGetComponent<SpriteRenderer>(out var sprite) ||
             !enemyPrefab.TryGetComponent<CircleCollider2D>(out var circle))
         {
-            Debug.LogError("Assign a player, orthographic camera, arena, definition and enemy prefab with a root sprite and circle collider.", this);
+            Debug.LogError("Assign a player with Health, orthographic camera, arena, definition and enemy prefab with EnemyLife, sprite and circle collider.", this);
             enabled = false;
             return;
         }
@@ -67,6 +69,7 @@ public sealed class EnemySpawner : MonoBehaviour
         {
             if (!TryChoosePosition(perimeter, limits, out Vector2 position)) break;
             var enemy = Instantiate(enemyPrefab, position, Quaternion.identity);
+            enemy.GetComponent<EnemyLife>().Initialize(playerHealth, definition);
             enemy.Initialize(player, definition, this);
         }
     }

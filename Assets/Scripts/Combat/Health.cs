@@ -1,0 +1,46 @@
+using System;
+using UnityEngine;
+
+[DisallowMultipleComponent]
+[DefaultExecutionOrder(-100)]
+public sealed class Health : MonoBehaviour, IDamageable
+{
+    [SerializeField, Min(1)] private int maximumHealth = 100;
+    [SerializeField, Min(0f)] private float invulnerabilityDuration;
+    private double vulnerableAt;
+    private bool initialized;
+
+    public int MaximumHealth => maximumHealth;
+    public int CurrentHealth { get; private set; }
+    public bool IsAlive => CurrentHealth > 0;
+    public event Action<int, int> Changed;
+    public event Action Died;
+
+    private void Awake()
+    {
+        if (!initialized) ResetHealth(maximumHealth);
+    }
+
+    public void ResetHealth(int maximum)
+    {
+        initialized = true;
+        maximumHealth = Mathf.Max(1, maximum);
+        CurrentHealth = maximumHealth;
+        vulnerableAt = double.NegativeInfinity;
+        Changed?.Invoke(CurrentHealth, MaximumHealth);
+    }
+
+    public bool TryApplyDamage(int amount)
+    {
+        double now = Time.timeAsDouble;
+        if (amount <= 0 || !isActiveAndEnabled || !IsAlive || now < vulnerableAt)
+            return false;
+
+        CurrentHealth = Mathf.Max(0, CurrentHealth - amount);
+        bool lethal = CurrentHealth == 0;
+        vulnerableAt = now + invulnerabilityDuration;
+        Changed?.Invoke(CurrentHealth, MaximumHealth);
+        if (lethal) Died?.Invoke();
+        return true;
+    }
+}
