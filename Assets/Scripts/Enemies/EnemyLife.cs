@@ -10,6 +10,7 @@ public sealed class EnemyLife : MonoBehaviour
     private Rigidbody2D body;
     private Collider2D[] colliders;
     private EnemyPool owner;
+    private int experienceReward;
 
     internal void Prepare(EnemyPool pool, Health player, EnemyDefinition definition, EnemySpawner spawner)
     {
@@ -25,6 +26,7 @@ public sealed class EnemyLife : MonoBehaviour
         }
 
         owner = pool;
+        experienceReward = definition.ExperienceReward;
         enabled = health.enabled = movement.enabled = contact.enabled = true;
         foreach (var shape in colliders) shape.enabled = true;
         body.simulated = true;
@@ -39,7 +41,7 @@ public sealed class EnemyLife : MonoBehaviour
 
     private void Release()
     {
-        if (owner) owner.ReturnKilled(this);
+        if (owner) owner.ReturnKilled(this, experienceReward);
     }
 
     internal void ClearLease()

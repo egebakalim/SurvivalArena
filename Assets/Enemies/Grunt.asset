@@ -17,3 +17,4 @@ MonoBehaviour:
   maximumHealth: 20
   contactDamage: 10
   contactCooldown: 1
+  experienceReward: 5

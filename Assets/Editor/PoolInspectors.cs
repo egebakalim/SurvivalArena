@@ -24,3 +24,6 @@ public sealed class EnemyPoolInspector : PoolInspector<EnemyLife> { }
 
 [CustomEditor(typeof(ProjectilePool))]
 public sealed class ProjectilePoolInspector : PoolInspector<Projectile> { }
+
+[CustomEditor(typeof(ExperienceGemPool))]
+public sealed class ExperienceGemPoolInspector : PoolInspector<ExperienceGem> { }

@@ -10,6 +10,9 @@ public sealed class EnemyDefinition : ScriptableObject
     [SerializeField, Min(0)] private int contactDamage = 10;
     [SerializeField, Min(0f)] private float contactCooldown = 1f;
 
+    [SerializeField, Min(1)] private int experienceReward = 5;
+
+    public int ExperienceReward => experienceReward;
     public int MaximumHealth => maximumHealth;
     public int ContactDamage => contactDamage;
     public float ContactCooldown => contactCooldown;

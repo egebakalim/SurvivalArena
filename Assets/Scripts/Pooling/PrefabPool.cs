@@ -65,6 +65,20 @@ public abstract class PrefabPool<T> : MonoBehaviour where T : Component
         return true;
     }
 
+    protected T NearestLeased(Vector2 position)
+    {
+        T nearest = null;
+        float best = float.PositiveInfinity;
+        foreach (var item in leased)
+        {
+            float distance = ((Vector2)item.transform.position - position).sqrMagnitude;
+            if (distance >= best) continue;
+            nearest = item;
+            best = distance;
+        }
+        return nearest;
+    }
+
     internal bool Return(T item)
     {
         // Ownership is checked in player builds too. Remove the lease before callbacks run.

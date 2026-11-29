@@ -43,7 +43,7 @@ public sealed class GameManager : MonoBehaviour
         if (!playerHealth.IsAlive) OnPlayerDied();
     }
 
-    private void OnEnemyKilled(Vector2 position)
+    private void OnEnemyKilled(Vector2 position, int experienceReward)
     {
         if (State != GameState.Playing) return;
         Kills++;

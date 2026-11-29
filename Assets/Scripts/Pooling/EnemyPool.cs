@@ -2,12 +2,12 @@ using UnityEngine;
 
 public sealed class EnemyPool : PrefabPool<EnemyLife>
 {
-    public event System.Action<Vector2> EnemyKilled;
+    public event System.Action<Vector2, int> EnemyKilled;
 
-    internal void ReturnKilled(EnemyLife enemy)
+    internal void ReturnKilled(EnemyLife enemy, int experienceReward)
     {
         Vector2 position = enemy.transform.position;
-        if (Return(enemy)) EnemyKilled?.Invoke(position);
+        if (Return(enemy)) EnemyKilled?.Invoke(position, experienceReward);
     }
 
     public bool TrySpawn(Vector2 position, Health player, EnemyDefinition definition, EnemySpawner spawner)
