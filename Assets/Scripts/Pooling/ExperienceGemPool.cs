@@ -8,6 +8,7 @@ public sealed class ExperienceGemPool : PrefabPool<ExperienceGem>
     private Health playerHealth;
     private Transform target;
 
+    internal float AttractionMultiplier => player.AttractionMultiplier;
     internal bool CanCollect => isActiveAndEnabled && run.State == GameState.Playing && playerHealth.IsAlive;
 
     private void Reset()

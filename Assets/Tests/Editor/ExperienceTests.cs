@@ -82,7 +82,13 @@ public class ExperienceTests
         MovePlayer(far);
         for (int i = 0; i < 2; i++) Kill(far, definition);
         yield return Until(() => gems.ActiveCount == 0);
-        Assert.AreEqual(20, xp.CurrentExperience);
+        var run = One<GameManager>();
+        yield return Until(() => run.State == GameState.LevelUp);
+        Assert.AreEqual(0, xp.CurrentExperience);
+        Assert.AreEqual(2, xp.Level);
+        Assert.AreEqual(30, xp.RequiredExperience);
+        var upgrades = One<PlayerUpgrades>();
+        Assert.IsTrue(run.TrySelectUpgrade(upgrades.Choices.First(c => c.Type != UpgradeType.MaximumHealth), upgrades.OfferVersion));
 
         var alt = Object.Instantiate(definition);
         var config = new SerializedObject(alt);
@@ -90,11 +96,11 @@ public class ExperienceTests
         config.ApplyModifiedPropertiesWithoutUndo();
         Kill(far, alt);
         yield return Until(() => gems.ActiveCount == 0);
-        Assert.AreEqual(29, xp.CurrentExperience);
-        Assert.AreEqual(1, xp.Level);
+        Assert.AreEqual(9, xp.CurrentExperience);
+        Assert.AreEqual(2, xp.Level);
         var hud = One<ExperienceHUD>();
-        Assert.AreEqual(1f, ((RectTransform)hud.transform.Find("Experience Fill")).anchorMax.x);
-        StringAssert.Contains("29 / 20", hud.GetComponentInChildren<TMP_Text>().text);
+        Assert.AreEqual(.3f, ((RectTransform)hud.transform.Find("Experience Fill")).anchorMax.x);
+        StringAssert.Contains("9 / 30", hud.GetComponentInChildren<TMP_Text>().text);
 
         MovePlayer(Vector2.zero);
         for (int i = 0; i < 299; i++) Kill(far, definition);
@@ -138,14 +144,16 @@ public class ExperienceTests
         var point = new Vector2(12, 4);
         Kill(point, definition);
         var settings = new SerializedObject(manager);
+        while (manager.ElapsedTime < .12f) yield return null;
         settings.FindProperty("survivalDuration").floatValue = .1f;
         settings.ApplyModifiedPropertiesWithoutUndo();
+        xp.TryAddExperience(22); // Both an eligible upgrade and the deadline are due in LateUpdate.
         yield return Until(() => manager.State == GameState.Victory);
         Time.timeScale = 1f; // Exercise the state guard independently of the physics freeze.
         MovePlayer(point);
         yield return null;
         yield return null;
-        Assert.AreEqual(0, xp.CurrentExperience);
+        Assert.AreEqual(2, xp.CurrentExperience);
         Assert.AreEqual(1, pool.ActiveCount);
         yield return new ExitPlayMode();
     }

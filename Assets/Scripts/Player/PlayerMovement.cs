@@ -7,6 +7,8 @@ public sealed class PlayerMovement : MonoBehaviour
     [SerializeField] private PlayerInputReader inputReader;
     [SerializeField, Min(0f)] private float movementSpeed = 5f;
 
+    internal float SpeedBonus { get; set; }
+    public float MovementSpeed => movementSpeed * (1f + SpeedBonus);
     private Rigidbody2D body;
 
     private void Reset()
@@ -29,7 +31,7 @@ public sealed class PlayerMovement : MonoBehaviour
 
     private void FixedUpdate()
     {
-        body.linearVelocity = inputReader.Movement * movementSpeed;
+        body.linearVelocity = inputReader.Movement * MovementSpeed;
     }
 
     private void OnDisable()

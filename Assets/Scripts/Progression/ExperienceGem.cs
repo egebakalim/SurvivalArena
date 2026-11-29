@@ -29,7 +29,8 @@ public sealed class ExperienceGem : MonoBehaviour
         Vector2 position = transform.position;
         Vector2 destination = target.position;
         float squaredDistance = (destination - position).sqrMagnitude;
-        if (!attracted && squaredDistance > attractionRadius * attractionRadius) return;
+        float radius = attractionRadius * pool.AttractionMultiplier;
+        if (!attracted && squaredDistance > radius * radius) return;
         attracted = true;
         position = Vector2.MoveTowards(position, destination, attractionSpeed * Time.deltaTime);
         transform.position = position;

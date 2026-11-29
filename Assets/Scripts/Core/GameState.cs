@@ -3,5 +3,6 @@ public enum GameState
     Initializing,
     Playing,
     GameOver,
-    Victory
+    Victory,
+    LevelUp
 }

@@ -86,6 +86,7 @@ public class SurvivalRunTests
         var deadline = new SerializedObject(manager);
         deadline.FindProperty("survivalDuration").floatValue = .1f;
         deadline.ApplyModifiedPropertiesWithoutUndo();
+        Assert.IsTrue(One<PlayerExperience>().TryAddExperience(20));
         Assert.IsTrue(player.TryApplyDamage(100));
         Assert.AreEqual(GameState.GameOver, manager.State);
         Assert.AreEqual(0f, Time.timeScale);

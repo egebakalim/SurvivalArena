@@ -30,6 +30,14 @@ public sealed class Health : MonoBehaviour, IDamageable
         Changed?.Invoke(CurrentHealth, MaximumHealth);
     }
 
+    internal void IncreaseCapacityAndHeal(int amount)
+    {
+        if (amount <= 0 || !IsAlive) return;
+        maximumHealth += amount;
+        CurrentHealth += amount;
+        Changed?.Invoke(CurrentHealth, MaximumHealth);
+    }
+
     public bool TryApplyDamage(int amount)
     {
         double now = Time.timeAsDouble;

@@ -104,6 +104,8 @@ public class PoolingTests
         spawner.enabled = false;
         var health = enemy.GetComponent<Health>();
         var body = enemy.GetComponent<Rigidbody2D>();
+        // Spawning occurs in LateUpdate. Wait for the rented body to receive its first physics tick.
+        yield return GameplayTime(Time.fixedDeltaTime * 2);
         Assert.Greater(Vector2.Dot(body.linearVelocity, (Vector2)player.transform.position - body.position), 0f);
         Vector2 contactPosition = (Vector2)player.transform.position + Vector2.right * 0.82f;
         enemy.transform.position = contactPosition;

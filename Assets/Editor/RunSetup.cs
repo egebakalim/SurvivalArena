@@ -11,7 +11,7 @@ using UnityEngine.UI;
 public static class RunSetup
 {
     private const string Menu = "Tools/Survival Arena/Set Up Survival Run";
-    private const string FontPath = "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset";
+    internal const string FontPath = "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset";
 
     [MenuItem(Menu, true)]
     private static bool CanSetUp() => !EditorApplication.isPlayingOrWillChangePlaymode &&
@@ -84,10 +84,10 @@ public static class RunSetup
         if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save GameScene.");
     }
 
-    private static void Bind(SerializedObject obj, string property, UnityEngine.Object value) =>
+    internal static void Bind(SerializedObject obj, string property, UnityEngine.Object value) =>
         obj.FindProperty(property).objectReferenceValue = value;
 
-    private static RectTransform Child(Transform parent, string name)
+    internal static RectTransform Child(Transform parent, string name)
     {
         var child = parent.Find(name);
         if (!child)
@@ -103,14 +103,14 @@ public static class RunSetup
         return (RectTransform)child;
     }
 
-    private static T Component<T>(RectTransform rect) where T : Component
+    internal static T Component<T>(RectTransform rect) where T : Component
     {
         if (!rect.TryGetComponent<T>(out var value)) value = Undo.AddComponent<T>(rect.gameObject);
         Undo.RecordObject(value, "Configure run UI");
         return value;
     }
 
-    private static void Stretch(RectTransform rect)
+    internal static void Stretch(RectTransform rect)
     {
         rect.anchorMin = Vector2.zero;
         rect.anchorMax = Vector2.one;
@@ -125,7 +125,7 @@ public static class RunSetup
         rect.anchoredPosition = new Vector2(0, y);
     }
 
-    private static TMP_Text Label(Transform parent, string name, TMP_FontAsset font, string caption,
+    internal static TMP_Text Label(Transform parent, string name, TMP_FontAsset font, string caption,
         float size, float anchorY, float y, float height)
     {
         var rect = Child(parent, name);

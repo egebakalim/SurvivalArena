@@ -41,7 +41,7 @@ public sealed class RunUI : MonoBehaviour
     private void ShowState(GameState state)
     {
         bool ended = state == GameState.GameOver || state == GameState.Victory;
-        joystick.SetActive(!ended);
+        joystick.SetActive(state == GameState.Playing);
         results.SetActive(ended);
         if (!ended) return;
         title.text = state == GameState.Victory ? "VICTORY" : "GAME OVER";

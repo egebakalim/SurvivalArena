@@ -12,6 +12,8 @@ public sealed class GameManager : MonoBehaviour
     [SerializeField] private EnemyPool enemies;
     [SerializeField] private ProjectilePool projectiles;
 
+    [SerializeField] private PlayerUpgrades upgrades;
+    private float playingScale;
     private Health playerHealth;
     private double startedAt;
     private bool ownsFreeze;
@@ -22,15 +24,16 @@ public sealed class GameManager : MonoBehaviour
     public float RemainingTime => Mathf.Max(0f, survivalDuration - ElapsedTime);
     public int Kills { get; private set; }
     public event Action<GameState> StateChanged;
+    public event Action OfferChanged;
     public event Action<int> KillsChanged;
     public event Action<int> SecondChanged;
 
     private void Start()
     {
-        if (!player || !player.TryGetComponent(out playerHealth) || !spawner || !spawner.enabled ||
+        if (!upgrades || !player || !player.TryGetComponent(out playerHealth) || !spawner || !spawner.enabled ||
             !enemies || !enemies.enabled || !projectiles || !projectiles.enabled)
         {
-            Debug.LogError("GameManager needs the configured player, spawner and both pools.", this);
+            Debug.LogError("GameManager needs the configured upgrades, player, spawner and both pools.", this);
             enabled = false;
             return;
         }
@@ -58,6 +61,28 @@ public sealed class GameManager : MonoBehaviour
         // before victory is evaluated here; a committed result is immutable.
         if (!playerHealth.IsAlive) Finish(GameState.GameOver);
         else if (RemainingTime <= 0f) Finish(GameState.Victory);
+        else if (upgrades.Experience.PendingSelections > 0 && upgrades.PrepareOffer())
+        {
+            playingScale = Time.timeScale;
+            ownsFreeze = true;
+            Time.timeScale = 0f;
+            State = GameState.LevelUp;
+            StateChanged?.Invoke(State);
+        }
+    }
+
+    public bool TrySelectUpgrade(UpgradeDefinition upgrade, int offerVersion)
+    {
+        if (State != GameState.LevelUp || !upgrades.TryApply(upgrade, offerVersion)) return false;
+        if (upgrades.PrepareOffer()) OfferChanged?.Invoke();
+        else
+        {
+            ownsFreeze = false;
+            Time.timeScale = playingScale;
+            State = GameState.Playing;
+            StateChanged?.Invoke(State);
+        }
+        return true;
     }
 
     private void UpdateClock()
@@ -70,14 +95,14 @@ public sealed class GameManager : MonoBehaviour
 
     private void OnPlayerDied()
     {
-        if (State != GameState.Playing) return;
+        if (State != GameState.Playing && State != GameState.LevelUp) return;
         UpdateClock();
         Finish(GameState.GameOver);
     }
 
     private void Finish(GameState result)
     {
-        if (State != GameState.Playing) return;
+        if (State != GameState.Playing && State != GameState.LevelUp) return;
         State = result;
         ownsFreeze = true;
         Time.timeScale = 0f;
