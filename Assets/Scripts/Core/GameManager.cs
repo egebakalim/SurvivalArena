@@ -9,7 +9,6 @@ public sealed class GameManager : MonoBehaviour
     [SerializeField, Min(0.1f)] private float survivalDuration = 300f;
     [SerializeField] private PlayerDeath player;
     [SerializeField] private EnemySpawner spawner;
-    [SerializeField] private EnemyPool enemies;
     [SerializeField] private ProjectilePool projectiles;
 
     [SerializeField] private PlayerUpgrades upgrades;
@@ -19,6 +18,7 @@ public sealed class GameManager : MonoBehaviour
     private bool ownsFreeze;
     private bool restarting;
 
+    public EnemySpawner EnemySpawner => spawner;
     public GameState State { get; private set; } = GameState.Initializing;
     public float ElapsedTime { get; private set; }
     public float RemainingTime => Mathf.Max(0f, survivalDuration - ElapsedTime);
@@ -31,15 +31,15 @@ public sealed class GameManager : MonoBehaviour
     private void Start()
     {
         if (!upgrades || !player || !player.TryGetComponent(out playerHealth) || !spawner || !spawner.enabled ||
-            !enemies || !enemies.enabled || !projectiles || !projectiles.enabled)
+            !projectiles || !projectiles.enabled)
         {
-            Debug.LogError("GameManager needs the configured upgrades, player, spawner and both pools.", this);
+            Debug.LogError("GameManager needs the configured upgrades, player, enemy spawner and projectile pool.", this);
             enabled = false;
             return;
         }
         Time.timeScale = 1f;
         playerHealth.Died += OnPlayerDied;
-        enemies.EnemyKilled += OnEnemyKilled;
+        spawner.EnemyKilled += OnEnemyKilled;
         startedAt = Time.timeAsDouble;
         State = GameState.Playing;
         StateChanged?.Invoke(State);
@@ -109,13 +109,17 @@ public sealed class GameManager : MonoBehaviour
         player.StopPlayer();
         playerHealth.enabled = false;
         foreach (var weapon in player.GetComponentsInChildren<AutoWeapon>()) weapon.enabled = false;
-        spawner.enabled = false;
-        enemies.enabled = false;
+        spawner.StopEnemies();
         projectiles.enabled = false;
-        // Also reject direct damage calls (including Editor test commands) while frozen.
-        foreach (var health in enemies.GetComponentsInChildren<Health>()) health.enabled = false;
         StateChanged?.Invoke(State);
     }
+
+#if UNITY_EDITOR
+    public void AdvanceClockForTesting(float elapsed)
+    {
+        if (State == GameState.Playing && elapsed > ElapsedTime) startedAt = Time.timeAsDouble - elapsed;
+    }
+#endif
 
     public void Restart()
     {
@@ -135,7 +139,7 @@ public sealed class GameManager : MonoBehaviour
     private void OnDestroy()
     {
         if (playerHealth) playerHealth.Died -= OnPlayerDied;
-        if (enemies) enemies.EnemyKilled -= OnEnemyKilled;
+        if (spawner) spawner.EnemyKilled -= OnEnemyKilled;
         RestoreTime();
     }
 }

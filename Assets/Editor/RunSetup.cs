@@ -39,7 +39,6 @@ public static class RunSetup
         var config = new SerializedObject(manager);
         Bind(config, "player", Find<PlayerDeath>());
         Bind(config, "spawner", Find<EnemySpawner>());
-        Bind(config, "enemies", Find<EnemyPool>());
         Bind(config, "projectiles", Find<ProjectilePool>());
         config.ApplyModifiedProperties();
 

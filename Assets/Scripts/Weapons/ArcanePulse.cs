@@ -9,7 +9,7 @@ public sealed class ArcanePulse : MonoBehaviour
     [SerializeField] private EnemySpawner targets;
     [SerializeField] private LineRenderer ring;
     private const float FlashDuration = .22f;
-    private readonly List<EnemyMovement> victims = new(60);
+    private readonly List<EnemyMovement> victims = new(EnemySpawner.HardLimit);
     private WeaponInventory inventory;
     private double nextCheck;
     private double lastPulse;

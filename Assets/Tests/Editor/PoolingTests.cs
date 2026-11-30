@@ -22,7 +22,7 @@ public class PoolingTests
         var scene = EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/GameScene.unity",
             new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));
         while (!scene.isDone) yield return null;
-        var enemies = Object.FindFirstObjectByType<EnemyPool>();
+        var enemies = Object.FindFirstObjectByType<EnemySpawner>().GruntPool;
         var bolts = Object.FindFirstObjectByType<ProjectilePool>();
         var spawner = Object.FindFirstObjectByType<EnemySpawner>();
         var gun = Object.FindFirstObjectByType<AutoWeapon>();
@@ -91,7 +91,7 @@ public class PoolingTests
         var scene = EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/GameScene.unity",
             new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));
         while (!scene.isDone) yield return null;
-        var pool = Object.FindFirstObjectByType<EnemyPool>();
+        var pool = Object.FindFirstObjectByType<EnemySpawner>().GruntPool;
         var bolts = Object.FindFirstObjectByType<ProjectilePool>();
         var spawner = Object.FindFirstObjectByType<EnemySpawner>();
         var gun = Object.FindFirstObjectByType<AutoWeapon>();

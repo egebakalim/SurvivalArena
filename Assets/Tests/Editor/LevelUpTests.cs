@@ -44,7 +44,7 @@ public class LevelUpTests
         var weapon = One<AutoWeapon>();
         var health = movement.GetComponent<Health>();
         var gemPool = One<ExperienceGemPool>();
-        var enemies = One<EnemyPool>();
+        var enemies = One<EnemySpawner>().GruntPool;
         var spawner = One<EnemySpawner>();
         spawner.enabled = false;
         var grunt = AssetDatabase.LoadAssetAtPath<EnemyDefinition>("Assets/Enemies/Grunt.asset");

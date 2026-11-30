@@ -25,7 +25,7 @@ public static class ExperienceSetup
         T Find<T>() where T : Component =>
             roots.SelectMany(r => r.GetComponentsInChildren<T>(true)).Single();
         var player = Find<PlayerMovement>();
-        var enemies = Find<EnemyPool>();
+        var enemies = Find<EnemySpawner>();
         var manager = Find<GameManager>();
         var hud = Find<RunUI>();
         var definition = AssetDatabase.LoadAssetAtPath<EnemyDefinition>("Assets/Enemies/Grunt.asset");
@@ -39,12 +39,11 @@ public static class ExperienceSetup
         {
             var go = new GameObject("Experience Gem Pool");
             Undo.RegisterCreatedObjectUndo(go, "Create experience gem pool");
-            Undo.SetTransformParent(go.transform, enemies.transform.parent, "Parent gem pool");
+            Undo.SetTransformParent(go.transform, enemies.GruntPool.transform.parent, "Parent gem pool");
             pool = Undo.AddComponent<ExperienceGemPool>(go);
         }
         var config = new SerializedObject(pool);
         config.FindProperty("prefab").objectReferenceValue = prefab;
-        config.FindProperty("enemies").objectReferenceValue = enemies;
         config.FindProperty("player").objectReferenceValue = xp;
         config.FindProperty("run").objectReferenceValue = manager;
         config.ApplyModifiedProperties();

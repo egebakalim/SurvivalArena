@@ -39,7 +39,7 @@ public static class EnemySetup
             definition = ScriptableObject.CreateInstance<EnemyDefinition>();
             AssetDatabase.CreateAsset(definition, DefinitionPath);
         }
-        var prefab = LoadOrCreateGrunt(player.GetComponent<SpriteRenderer>());
+        LoadOrCreateGrunt(player.GetComponent<SpriteRenderer>());
 
         Undo.IncrementCurrentGroup();
         int group = Undo.GetCurrentGroup();
@@ -54,8 +54,9 @@ public static class EnemySetup
         settings.FindProperty("player").objectReferenceValue = player.transform;
         settings.FindProperty("worldCamera").objectReferenceValue = camera;
         settings.FindProperty("arena").objectReferenceValue = arena;
-        settings.FindProperty("enemyPrefab").objectReferenceValue = prefab;
-        settings.FindProperty("definition").objectReferenceValue = definition;
+        var variants = settings.FindProperty("variants");
+        variants.arraySize = 3;
+        variants.GetArrayElementAtIndex(0).FindPropertyRelative("definition").objectReferenceValue = definition;
         settings.ApplyModifiedProperties();
         Undo.CollapseUndoOperations(group);
         EditorSceneManager.MarkSceneDirty(scene);

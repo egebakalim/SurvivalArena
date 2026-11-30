@@ -47,7 +47,7 @@ public class SurvivalRunTests
         Assert.AreEqual(0, One<GameManager>().Kills);
         Assert.AreEqual("00:00", TextNamed("Timer").text);
         Assert.IsTrue(One<PlayerMovement>().enabled && One<PlayerInputReader>().enabled && One<OnScreenStick>().enabled);
-        Assert.AreEqual(60, One<EnemyPool>().InactiveCount);
+        Assert.AreEqual(60, One<EnemySpawner>().GruntPool.InactiveCount);
         Assert.AreEqual(24, One<ProjectilePool>().InactiveCount);
     }
 
@@ -64,7 +64,7 @@ public class SurvivalRunTests
         Assert.GreaterOrEqual(SceneUtility.GetBuildIndexByScenePath(manager.gameObject.scene.path), 0);
         var player = One<PlayerDeath>().GetComponent<Health>();
         var spawner = One<EnemySpawner>();
-        var pool = One<EnemyPool>();
+        var pool = One<EnemySpawner>().GruntPool;
         var definition = AssetDatabase.LoadAssetAtPath<EnemyDefinition>("Assets/Enemies/Grunt.asset");
         int notifications = 0;
         manager.KillsChanged += _ => notifications++;

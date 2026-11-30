@@ -26,7 +26,7 @@ public class ExperienceTests
     private static Health Spawn(Vector2 position, EnemyDefinition definition)
     {
         var spawner = One<EnemySpawner>();
-        Assert.IsTrue(One<EnemyPool>().TrySpawn(position, One<PlayerDeath>().GetComponent<Health>(), definition, spawner));
+        Assert.IsTrue(spawner.GruntPool.TrySpawn(position, One<PlayerDeath>().GetComponent<Health>(), definition, spawner));
         return spawner.NearestEnemy(position, .1f).GetComponent<Health>();
     }
 
@@ -62,7 +62,7 @@ public class ExperienceTests
         var far = new Vector2(12, 4);
         var ordinary = Spawn(far, definition).GetComponent<EnemyLife>();
         var returnLease = typeof(PrefabPool<EnemyLife>).GetMethod("Return", BindingFlags.Instance | BindingFlags.NonPublic);
-        Assert.IsTrue((bool)returnLease.Invoke(One<EnemyPool>(), new object[] { ordinary }));
+        Assert.IsTrue((bool)returnLease.Invoke(One<EnemySpawner>().GruntPool, new object[] { ordinary }));
         Assert.AreEqual(0, gems.ActiveCount);
         Assert.AreEqual(0, One<GameManager>().Kills);
         Kill(far, definition);

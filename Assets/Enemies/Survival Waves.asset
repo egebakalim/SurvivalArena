@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4545687dc4b9d4cae9b31635f4eabcd0, type: 3}
+  m_Name: Survival Waves
+  m_EditorClassIdentifier: Assembly-CSharp::WaveSchedule
+  waves:
+  - startTime: 0
+    interval: 0.8
+    batchSize: 1
+    activeLimit: 60
+    gruntWeight: 100
+    runnerWeight: 0
+    bruteWeight: 0
+  - startTime: 60
+    interval: 0.65
+    batchSize: 1
+    activeLimit: 75
+    gruntWeight: 75
+    runnerWeight: 25
+    bruteWeight: 0
+  - startTime: 120
+    interval: 0.5
+    batchSize: 1
+    activeLimit: 90
+    gruntWeight: 60
+    runnerWeight: 30
+    bruteWeight: 10
+  - startTime: 180
+    interval: 0.45
+    batchSize: 2
+    activeLimit: 105
+    gruntWeight: 45
+    runnerWeight: 35
+    bruteWeight: 20
+  - startTime: 240
+    interval: 0.35
+    batchSize: 2
+    activeLimit: 120
+    gruntWeight: 35
+    runnerWeight: 40
+    bruteWeight: 25

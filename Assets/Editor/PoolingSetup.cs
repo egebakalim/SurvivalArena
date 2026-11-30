@@ -21,13 +21,17 @@ public static class PoolingSetup
         var roots = scene.GetRootGameObjects();
         var spawner = roots.SelectMany(r => r.GetComponentsInChildren<EnemySpawner>(true)).Single();
         var weapons = roots.SelectMany(r => r.GetComponentsInChildren<AutoWeapon>(true)).ToArray();
-        var enemy = new SerializedObject(spawner).FindProperty("enemyPrefab").objectReferenceValue as EnemyMovement;
+        var enemy = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Enemies/Grunt.prefab");
         if (!enemy || !enemy.TryGetComponent<EnemyLife>(out var life))
             throw new InvalidOperationException("Configure the Grunt prefab before setting up pools.");
 
         var parent = roots.SingleOrDefault(r => r.name == "Object Pools");
         if (!parent) parent = Create("Object Pools", null);
-        Bind(spawner, "pool", GetPool<EnemyPool, EnemyLife>(parent, life));
+        var settings = new SerializedObject(spawner);
+        var variants = settings.FindProperty("variants");
+        variants.arraySize = 3;
+        variants.GetArrayElementAtIndex(0).FindPropertyRelative("pool").objectReferenceValue = GetPool<EnemyPool, EnemyLife>(parent, life);
+        settings.ApplyModifiedProperties();
         foreach (var weapon in weapons)
         {
             var definition = new SerializedObject(weapon).FindProperty("definition").objectReferenceValue as WeaponDefinition;
@@ -39,7 +43,7 @@ public static class PoolingSetup
         if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save GameScene.");
     }
 
-    private static P GetPool<P,T>(GameObject parent, T prefab) where P : PrefabPool<T> where T : Component
+    internal static P GetPool<P,T>(GameObject parent, T prefab) where P : PrefabPool<T> where T : Component
     {
         var pool = parent.GetComponentsInChildren<P>(true).SingleOrDefault(p => p.Prefab == prefab);
         if (pool) return pool;

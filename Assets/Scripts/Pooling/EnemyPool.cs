@@ -2,6 +2,7 @@ using UnityEngine;
 
 public sealed class EnemyPool : PrefabPool<EnemyLife>
 {
+    internal bool CanRent => isActiveAndEnabled && ActiveCount < maxActive;
     public event System.Action<Vector2, int> EnemyKilled;
 
     internal void ReturnKilled(EnemyLife enemy, int experienceReward)

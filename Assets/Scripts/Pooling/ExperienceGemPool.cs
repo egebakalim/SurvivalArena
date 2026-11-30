@@ -2,9 +2,9 @@ using UnityEngine;
 
 public sealed class ExperienceGemPool : PrefabPool<ExperienceGem>
 {
-    [SerializeField] private EnemyPool enemies;
     [SerializeField] private GameManager run;
     [SerializeField] private PlayerExperience player;
+    private EnemySpawner killSource;
     private Health playerHealth;
     private Transform target;
 
@@ -20,19 +20,21 @@ public sealed class ExperienceGemPool : PrefabPool<ExperienceGem>
 
     private void OnEnable()
     {
-        if (!enemies || !run || !player || !player.TryGetComponent(out playerHealth))
+        killSource = run ? run.EnemySpawner : null;
+        if (!killSource || !player || !player.TryGetComponent(out playerHealth))
         {
-            Debug.LogError("Assign the enemy pool, game manager and player experience with Health.", this);
+            Debug.LogError("Assign a GameManager with its EnemySpawner and a player with experience and Health.", this);
             enabled = false;
             return;
         }
         target = player.transform;
-        enemies.EnemyKilled += DropReward;
+        killSource.EnemyKilled += DropReward;
     }
 
     private void OnDisable()
     {
-        if (enemies) enemies.EnemyKilled -= DropReward;
+        if (killSource) killSource.EnemyKilled -= DropReward;
+        killSource = null;
     }
 
     private void DropReward(Vector2 position, int reward)

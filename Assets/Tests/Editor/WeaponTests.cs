@@ -41,7 +41,7 @@ public class WeaponTests
         var registry = One<EnemySpawner>();
         var player = One<PlayerDeath>().GetComponent<Health>();
         var grunt = AssetDatabase.LoadAssetAtPath<EnemyDefinition>("Assets/Enemies/Grunt.asset");
-        Assert.IsTrue(One<EnemyPool>().TrySpawn(point, player, grunt, registry));
+        Assert.IsTrue(registry.GruntPool.TrySpawn(point, player, grunt, registry));
         return registry.NearestEnemy(point, .1f).GetComponent<Health>();
     }
 

@@ -2,41 +2,87 @@ using System.Collections.Generic;
 using UnityEngine;
 
 [DisallowMultipleComponent]
-[DefaultExecutionOrder(100)] // Sample the viewport after CameraFollow.LateUpdate.
+[DefaultExecutionOrder(250)] // Sample the camera and wave after their LateUpdates.
 public sealed class EnemySpawner : MonoBehaviour
 {
     [SerializeField] private Transform player;
     [SerializeField] private Camera worldCamera;
     [SerializeField] private ArenaBounds arena;
-    [SerializeField] private EnemyMovement enemyPrefab;
-    [SerializeField] private EnemyPool pool;
-    [SerializeField] private EnemyDefinition definition;
-    [SerializeField, Min(0.01f)] private float spawnInterval = 0.8f;
-    [SerializeField, Min(1)] private int enemiesPerSpawn = 1;
-    [SerializeField, Min(1)] private int maxActiveEnemies = 60;
-    [SerializeField, Min(0f)] private float offscreenMargin = 1.5f;
+    [System.Serializable]
+    private sealed class Variant
+    {
+        public EnemyDefinition definition;
+        public EnemyPool pool;
+        [System.NonSerialized] public Vector2 halfExtents;
+        public bool Available => definition && pool && pool.CanRent && halfExtents != Vector2.zero;
+    }
 
+    // Slots correspond to the Grunt, Runner and Brute weights in EnemyWave.
+    [SerializeField] private Variant[] variants = new Variant[3];
+    [SerializeField] private WaveController waves;
+    [SerializeField, Min(0f)] private float offscreenMargin = 1.5f;
+    public const int HardLimit = 120;
     private const int MaxAttempts = 16;
-    private readonly HashSet<EnemyMovement> active = new();
+    private readonly HashSet<EnemyMovement> active = new(HardLimit);
     private Health playerHealth;
-    private Vector2 halfExtents;
     private float remaining;
+    public EnemyPool GruntPool => variants[0].pool;
+    public event System.Action<Vector2, int> EnemyKilled;
 
     public int ActiveCount => active.Count;
-    internal bool HasCapacity => ActiveCount < maxActiveEnemies;
+    public int PopulationLimit => waves && waves.isActiveAndEnabled && waves.Count > 0
+        ? Mathf.Min(HardLimit, waves.Current.ActiveLimit)
+        : 60;
+    internal bool HasCapacity => ActiveCount < PopulationLimit;
 
-    private void Start()
+    private void Awake()
     {
-        if (!player || !player.TryGetComponent(out playerHealth) || !worldCamera || !worldCamera.orthographic || !arena || !enemyPrefab || !definition ||
-            !pool || !enemyPrefab.TryGetComponent<EnemyLife>(out var life) || pool.Prefab != life ||
-            !enemyPrefab.TryGetComponent<SpriteRenderer>(out var sprite) ||
-            !enemyPrefab.TryGetComponent<CircleCollider2D>(out var circle))
+        if (!player || !player.TryGetComponent(out playerHealth) || !worldCamera || !worldCamera.orthographic ||
+            !arena || !waves || !waves.isActiveAndEnabled || variants.Length != 3)
         {
-            Debug.LogError("Assign a matching enemy pool, player with Health, orthographic camera, arena, definition and enemy prefab with EnemyLife, sprite and circle collider.", this);
+            Debug.LogError("Configure the spawner's player, camera, arena, waves and three variant slots.", this);
             enabled = false;
             return;
         }
+        var configuredPools = new HashSet<EnemyPool>();
+        foreach (var variant in variants)
+        {
+            if (variant == null || !variant.pool || !variant.definition || !variant.pool.Prefab || !configuredPools.Add(variant.pool))
+            {
+                Debug.LogWarning("Skipping an unconfigured enemy variant.", this);
+                continue;
+            }
+            var prefab = variant.pool.Prefab;
+            if (!prefab.TryGetComponent<SpriteRenderer>(out var sprite) ||
+                !prefab.TryGetComponent<CircleCollider2D>(out var circle)) continue;
+            variant.halfExtents = Measure(prefab, sprite, circle);
+            variant.pool.EnemyKilled += ReportKill;
+        }
+        waves.Changed += ResetInterval;
+        ResetInterval();
+    }
 
+    private void ReportKill(Vector2 position, int reward) => EnemyKilled?.Invoke(position, reward);
+    private void ResetInterval() => remaining = waves.Current.Interval;
+
+    private void OnDestroy()
+    {
+        if (waves) waves.Changed -= ResetInterval;
+        foreach (var variant in variants)
+            if (variant != null && variant.pool) variant.pool.EnemyKilled -= ReportKill;
+    }
+
+    internal void StopEnemies()
+    {
+        enabled = false;
+        foreach (var variant in variants)
+            if (variant != null && variant.pool) variant.pool.enabled = false;
+        foreach (var enemy in active)
+            if (enemy && enemy.TryGetComponent<Health>(out var health)) health.enabled = false;
+    }
+
+    private static Vector2 Measure(EnemyLife enemyPrefab, SpriteRenderer sprite, CircleCollider2D circle)
+    {
         // Prefab asset colliders have no live world bounds. Measure both shapes in prefab space.
         var scale = enemyPrefab.transform.localScale;
         Vector2 absScale = new Vector2(Mathf.Abs(scale.x), Mathf.Abs(scale.y));
@@ -46,17 +92,28 @@ public sealed class EnemySpawner : MonoBehaviour
         Vector2 offset = circle.offset * absScale;
         Vector2 colliderReach = new Vector2(Mathf.Abs(offset.x), Mathf.Abs(offset.y)) +
             Vector2.one * (circle.radius * Mathf.Max(absScale.x, absScale.y));
-        halfExtents = Vector2.Max(visualReach, colliderReach);
-        remaining = spawnInterval;
+        return Vector2.Max(visualReach, colliderReach);
     }
 
     private void LateUpdate()
     {
+        if (!waves.Playing) return;
         remaining -= Time.deltaTime;
         if (remaining > 0f) return;
-        remaining = spawnInterval;
-        if (!player || !worldCamera || !arena || ActiveCount >= maxActiveEnemies) return;
+        ResetInterval();
+        var wave = waves.Current;
+        for (int i = 0; i < wave.BatchSize && HasCapacity; i++)
+        {
+            int slot = wave.Pick(variants[0]?.Available == true, variants[1]?.Available == true, variants[2]?.Available == true);
+            if (slot < 0) break;
+            var variant = variants[slot];
+            if (TrySpawnPosition(variant.halfExtents, out var point))
+                variant.pool.TrySpawn(point, playerHealth, variant.definition, this);
+        }
+    }
 
+    private bool TrySpawnPosition(Vector2 halfExtents, out Vector2 position)
+    {
         // The arena and the orthographic camera share world X/Y axes.
         Vector2 center = worldCamera.transform.position;
         float halfHeight = worldCamera.orthographicSize;
@@ -65,17 +122,8 @@ public sealed class EnemySpawner : MonoBehaviour
         Rect perimeter = new Rect(center - padded, 2f * padded);
         Rect limits = arena.CenterLimits(halfExtents);
         Vector2 size = halfExtents * 2f;
-        if (size.x > arena.WorldRect.width || size.y > arena.WorldRect.height) return;
-
-        for (int i = 0; i < enemiesPerSpawn && ActiveCount < maxActiveEnemies; i++)
-        {
-            if (!TryChoosePosition(perimeter, limits, out Vector2 position)) break;
-            if (!pool.TrySpawn(position, playerHealth, definition, this)) break;
-        }
-    }
-
-    private bool TryChoosePosition(Rect perimeter, Rect limits, out Vector2 position)
-    {
+        position = default;
+        if (size.x > arena.WorldRect.width || size.y > arena.WorldRect.height) return false;
         int firstSide = Random.Range(0, 4);
         for (int attempt = 0; attempt < MaxAttempts; attempt++)
         {
@@ -125,7 +173,7 @@ public sealed class EnemySpawner : MonoBehaviour
     }
 
     internal bool TryRegister(EnemyMovement enemy) =>
-        active.Contains(enemy) || (ActiveCount < maxActiveEnemies && active.Add(enemy));
+        active.Contains(enemy) || (HasCapacity && active.Add(enemy));
 
     internal void Unregister(EnemyMovement enemy) => active.Remove(enemy);
 }
