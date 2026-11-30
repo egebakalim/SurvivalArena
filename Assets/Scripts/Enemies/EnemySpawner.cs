@@ -99,6 +99,15 @@ public sealed class EnemySpawner : MonoBehaviour
         return false;
     }
 
+    internal void CollectInRadius(Vector2 origin, float radius, List<EnemyMovement> results)
+    {
+        results.Clear();
+        float squared = radius * radius;
+        foreach (var enemy in active)
+            if (enemy && enemy.IsTargetable && ((Vector2)enemy.transform.position - origin).sqrMagnitude <= squared)
+                results.Add(enemy);
+    }
+
     public EnemyMovement NearestEnemy(Vector2 origin, float range)
     {
         if (range <= 0f) return null;

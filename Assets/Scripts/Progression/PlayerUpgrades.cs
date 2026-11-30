@@ -7,7 +7,7 @@ public sealed class PlayerUpgrades : MonoBehaviour
     [SerializeField] private PlayerExperience experience;
     [SerializeField] private PlayerMovement movement;
     [SerializeField] private Health health;
-    [SerializeField] private AutoWeapon magicBolt;
+    [SerializeField] private WeaponInventory inventory;
     [SerializeField] private UpgradeDefinition[] catalog;
 
     private readonly Dictionary<string, int> ranks = new();
@@ -18,12 +18,23 @@ public sealed class PlayerUpgrades : MonoBehaviour
 
     public int Rank(UpgradeDefinition upgrade) => ranks.TryGetValue(upgrade.Identifier, out int rank) ? rank : 0;
 
+    public bool IsEligible(UpgradeDefinition upgrade)
+    {
+        if (!upgrade || Rank(upgrade) >= upgrade.MaximumRank) return false;
+        int level = inventory.Level(upgrade.Weapon);
+        if (upgrade.Type == UpgradeType.UnlockWeapon) return level == 0;
+        if (upgrade.Type == UpgradeType.ImproveWeapon) return level > 0 && level < WeaponInventory.MaximumLevel;
+        return true;
+    }
+
+    public int WeaponLevel(WeaponKind weapon) => inventory.Level(weapon);
+
     internal bool PrepareOffer()
     {
         choices.Clear();
         if (experience.PendingSelections == 0) return false;
         foreach (var upgrade in catalog)
-            if (upgrade && Rank(upgrade) < upgrade.MaximumRank) choices.Add(upgrade);
+            if (IsEligible(upgrade)) choices.Add(upgrade);
 
         if (choices.Count == 0)
         {
@@ -47,16 +58,18 @@ public sealed class PlayerUpgrades : MonoBehaviour
     {
         if (version != OfferVersion || !upgrade || !choices.Contains(upgrade)) return false;
         int rank = Rank(upgrade);
-        if (rank >= upgrade.MaximumRank) return false;
+        if (!IsEligible(upgrade)) return false;
         choices.Clear();
         ranks[upgrade.Identifier] = rank + 1;
         experience.ResolveSelection();
         float amount = upgrade.Magnitude;
         switch (upgrade.Type)
         {
-            case UpgradeType.WeaponDamage: magicBolt.DamageBonus += amount; break;
-            case UpgradeType.AttackInterval: magicBolt.IntervalReduction += amount; break;
-            case UpgradeType.TargetingRange: magicBolt.RangeBonus += amount; break;
+            case UpgradeType.UnlockWeapon:
+            case UpgradeType.ImproveWeapon: inventory.Advance(upgrade.Weapon); break;
+            case UpgradeType.WeaponDamage: inventory.DamageBonus += amount; break;
+            case UpgradeType.AttackInterval: inventory.IntervalReduction += amount; break;
+            case UpgradeType.TargetingRange: inventory.RangeBonus += amount; break;
             case UpgradeType.MovementSpeed: movement.SpeedBonus += amount; break;
             case UpgradeType.AttractionRadius: experience.AttractionMultiplier += amount; break;
             case UpgradeType.MaximumHealth: health.IncreaseCapacityAndHeal(Mathf.RoundToInt(amount)); break;

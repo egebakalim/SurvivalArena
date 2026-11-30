@@ -1,0 +1,57 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+[DisallowMultipleComponent]
+[RequireComponent(typeof(WeaponInventory))]
+public sealed class ArcanePulse : MonoBehaviour
+{
+    [SerializeField] private WeaponDefinition definition;
+    [SerializeField] private EnemySpawner targets;
+    [SerializeField] private LineRenderer ring;
+    private const float FlashDuration = .22f;
+    private readonly List<EnemyMovement> victims = new(60);
+    private WeaponInventory inventory;
+    private double nextCheck;
+    private double lastPulse;
+    private Vector3 origin;
+    private float flashRadius;
+
+    public int Damage => inventory.Damage(definition.Damage);
+    public float Interval => inventory.Interval(definition.AttackInterval);
+    public float Radius => inventory.Range(definition.TargetingRange + .5f * Mathf.Max(0, inventory.Level(WeaponKind.ArcanePulse) - 1));
+
+    private void Awake()
+    {
+        inventory = GetComponent<WeaponInventory>();
+        if (definition && targets && ring) return;
+        Debug.LogError("Assign the pulse definition, enemy registry and ring renderer.", this);
+        enabled = false;
+    }
+
+    private void Update()
+    {
+        if (!inventory.CanAttack(WeaponKind.ArcanePulse)) return;
+        double now = Time.timeAsDouble;
+        if (now >= nextCheck)
+        {
+            targets.CollectInRadius(transform.position, Radius, victims);
+            if (victims.Count > 0)
+            {
+                // Lethal damage immediately releases a pooled enemy and mutates the registry.
+                foreach (var enemy in victims)
+                    if (enemy.IsTargetable) enemy.DamageReceiver.TryApplyDamage(Damage);
+                lastPulse = now;
+                origin = transform.position;
+                flashRadius = Radius;
+                ring.enabled = true;
+                nextCheck = now + Interval;
+            }
+            else nextCheck = now + Mathf.Min(.1f, Interval);
+        }
+        if (!ring.enabled) return;
+        float progress = (float)(now - lastPulse) / FlashDuration;
+        ring.enabled = progress < 1f;
+        ring.transform.position = origin;
+        ring.transform.localScale = Vector3.one * (flashRadius * Mathf.Lerp(.15f, 1f, progress));
+    }
+}

@@ -14,8 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UpgradeDefinition
   identifier: extended-reach
   displayName: Extended Reach
-  description: +15% base Magic Bolt range.
+  description: +15% weapon range and radius.
   type: 5
   magnitude: 0.15
   maximumRank: 5
   icon: {fileID: 0}
+  weapon: 0

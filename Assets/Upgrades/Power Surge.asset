@@ -14,8 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UpgradeDefinition
   identifier: power-surge
   displayName: Power Surge
-  description: +20% base Magic Bolt damage.
+  description: +20% weapon damage.
   type: 0
   magnitude: 0.2
   maximumRank: 5
   icon: {fileID: 0}
+  weapon: 0

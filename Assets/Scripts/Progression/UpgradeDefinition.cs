@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public enum UpgradeType { WeaponDamage, AttackInterval, MovementSpeed, AttractionRadius, MaximumHealth, TargetingRange }
+public enum UpgradeType { WeaponDamage, AttackInterval, MovementSpeed, AttractionRadius, MaximumHealth, TargetingRange, UnlockWeapon, ImproveWeapon }
 
 [CreateAssetMenu(menuName = "Survival Arena/Upgrade Definition")]
 public sealed class UpgradeDefinition : ScriptableObject
@@ -12,6 +12,9 @@ public sealed class UpgradeDefinition : ScriptableObject
     [SerializeField, Min(0.001f)] private float magnitude;
     [SerializeField, Min(1)] private int maximumRank = 5;
     [SerializeField] private Sprite icon;
+
+    [SerializeField] private WeaponKind weapon;
+    public WeaponKind Weapon => weapon;
 
     public string Identifier => identifier;
     public string DisplayName => displayName;

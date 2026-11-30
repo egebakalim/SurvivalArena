@@ -53,13 +53,13 @@ public class LevelUpTests
         Assert.IsTrue(spawner.NearestEnemy(gemPosition, .1f).GetComponent<Health>().TryApplyDamage(grunt.MaximumHealth));
         var dropped = One<ExperienceGem>();
         Assert.IsTrue(health.TryApplyDamage(12));
-        Assert.IsTrue(xp.TryAddExperience(5277)); // 31 levels cost 5270, but only 30 ranks exist.
+        Assert.IsTrue(xp.TryAddExperience(10807)); // 45 levels cost 10800. The expanded catalog offers 44 selections.
         yield return null;
         yield return null;
         Assert.AreEqual(GameState.LevelUp, run.State);
         Assert.AreEqual(0f, Time.timeScale);
-        Assert.AreEqual(32, xp.Level);
-        Assert.AreEqual(31, xp.PendingSelections);
+        Assert.AreEqual(46, xp.Level);
+        Assert.AreEqual(45, xp.PendingSelections);
         Assert.AreEqual(7, xp.CurrentExperience);
         float elapsed = run.ElapsedTime;
         var buttons = Object.FindObjectsByType<Button>(FindObjectsSortMode.None);
@@ -72,16 +72,16 @@ public class LevelUpTests
         buttons.Single(b => b.name == "Choice 1").onClick.Invoke();
         buttons.Single(b => b.name == "Choice 1").onClick.Invoke();
         Assert.AreEqual(1, upgrades.Rank(first));
-        Assert.AreEqual(30, xp.PendingSelections);
+        Assert.AreEqual(44, xp.PendingSelections);
         Assert.IsFalse(run.TrySelectUpgrade(first, version));
 
         var catalog = AssetDatabase.FindAssets("t:UpgradeDefinition", new[] { "Assets/Upgrades" })
             .Select(g => AssetDatabase.LoadAssetAtPath<UpgradeDefinition>(AssetDatabase.GUIDToAssetPath(g))).ToArray();
-        Assert.AreEqual(6, catalog.Length);
-        for (int i = 1; i < 30; i++)
+        Assert.AreEqual(11, catalog.Length);
+        for (int i = 1; i < 44; i++)
         {
             var choices = upgrades.Choices;
-            int eligible = catalog.Count(d => upgrades.Rank(d) < d.MaximumRank);
+            int eligible = catalog.Count(upgrades.IsEligible);
             Assert.AreEqual(Mathf.Min(3, eligible), choices.Distinct().Count());
             Assert.IsTrue(choices.All(d => upgrades.Rank(d) < d.MaximumRank));
             var other = catalog.FirstOrDefault(d => !choices.Contains(d));
@@ -91,8 +91,17 @@ public class LevelUpTests
         Assert.AreEqual(GameState.Playing, run.State);
         Assert.AreEqual(1f, Time.timeScale);
         Assert.AreEqual(0, xp.PendingSelections);
-        Assert.IsTrue(catalog.All(d => upgrades.Rank(d) == 5));
-        Assert.AreEqual(20, weapon.Damage);
+        Assert.IsTrue(catalog.All(d => upgrades.Rank(d) == d.MaximumRank));
+        Assert.AreEqual(60, weapon.Damage);
+        var orbit = One<OrbitingBlades>();
+        var pulse = One<ArcanePulse>();
+        Assert.AreEqual(6, orbit.BladeCount);
+        Assert.AreEqual(16, orbit.Damage);
+        Assert.AreEqual(.125f, orbit.Cooldown, .0001f);
+        Assert.AreEqual(3.15f, orbit.Radius, .0001f);
+        Assert.AreEqual(24, pulse.Damage);
+        Assert.AreEqual(.625f, pulse.Interval, .0001f);
+        Assert.AreEqual(9.625f, pulse.Radius, .0001f);
         Assert.AreEqual(.15f, weapon.AttackInterval, .0001f);
         Assert.AreEqual(10.5f, weapon.TargetingRange, .0001f);
         Assert.AreEqual(7.5f, movement.MovementSpeed, .0001f);

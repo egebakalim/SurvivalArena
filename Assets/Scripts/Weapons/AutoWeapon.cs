@@ -1,18 +1,17 @@
 using UnityEngine;
 
+[RequireComponent(typeof(WeaponInventory))]
 public sealed class AutoWeapon : MonoBehaviour
 {
     [SerializeField] private WeaponDefinition definition;
     [SerializeField] private EnemySpawner targets;
     [SerializeField] private ProjectilePool pool;
     [SerializeField] private Health wielder;
-    internal float DamageBonus { get; set; }
-    internal float IntervalReduction { get; set; }
-    internal float RangeBonus { get; set; }
-    // Round once, after applying all ranks. Positive half points round upward.
-    public int Damage => Mathf.FloorToInt(definition.Damage * (1f + DamageBonus) + .5f);
-    public float AttackInterval => Mathf.Max(.01f, definition.AttackInterval * (1f - IntervalReduction));
-    public float TargetingRange => definition.TargetingRange * (1f + RangeBonus);
+    private WeaponInventory inventory;
+    public int Damage => inventory.Damage(definition.Damage + 5 * (inventory.Level(WeaponKind.MagicBolt) - 1));
+    public float AttackInterval => inventory.Interval(definition.AttackInterval);
+    public float TargetingRange => inventory.Range(definition.TargetingRange);
+    private void Awake() => inventory = GetComponent<WeaponInventory>();
     private double nextCheck;
 
     private void Start()
@@ -25,7 +24,7 @@ public sealed class AutoWeapon : MonoBehaviour
     private void Update()
     {
         double now = Time.timeAsDouble;
-        if (!wielder.IsAlive || Time.timeScale == 0f || now < nextCheck) return;
+        if (!inventory.CanAttack(WeaponKind.MagicBolt) || now < nextCheck) return;
         Vector2 origin = transform.position;
         var target = targets.NearestEnemy(origin, TargetingRange);
         if (!target)

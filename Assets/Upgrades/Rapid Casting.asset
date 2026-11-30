@@ -14,8 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UpgradeDefinition
   identifier: rapid-casting
   displayName: Rapid Casting
-  description: Reduce base Magic Bolt interval by 15%.
+  description: Reduce attack intervals and blade hit cooldown by 15% of base.
   type: 1
   magnitude: 0.15
   maximumRank: 5
   icon: {fileID: 0}
+  weapon: 0

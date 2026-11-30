@@ -62,7 +62,13 @@ public sealed class LevelUpUI : MonoBehaviour
             if (!available) continue;
             var choice = upgrades.Choices[i];
             int rank = upgrades.Rank(choice);
-            labels[i].text = $"<b>{choice.DisplayName}</b>\n{choice.Description}\nRank {rank} → {rank + 1} / {choice.MaximumRank}";
+            string progress = choice.Type switch
+            {
+                UpgradeType.UnlockWeapon => "Unlock at level 1",
+                UpgradeType.ImproveWeapon => $"Weapon level {upgrades.WeaponLevel(choice.Weapon)} → {upgrades.WeaponLevel(choice.Weapon) + 1}",
+                _ => $"Rank {rank} → {rank + 1} / {choice.MaximumRank}"
+            };
+            labels[i].text = $"<b>{choice.DisplayName}</b>\n{choice.Description}\n{progress}";
         }
     }
 

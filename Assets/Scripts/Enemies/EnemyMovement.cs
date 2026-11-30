@@ -10,6 +10,17 @@ public sealed class EnemyMovement : MonoBehaviour
     private EnemySpawner owner;
     private Health health;
 
+    private double nextBladeHit;
+    internal IDamageable DamageReceiver => health;
+
+    // One cooldown shared by every blade/collider for this enemy lease.
+    internal bool TryBladeHit(double now, float cooldown, int damage)
+    {
+        if (!IsTargetable || now < nextBladeHit) return false;
+        nextBladeHit = now + cooldown;
+        return DamageReceiver.TryApplyDamage(damage);
+    }
+
     public bool IsTargetable => isActiveAndEnabled && health && health.isActiveAndEnabled && health.IsAlive;
 
     private void Awake()
@@ -23,6 +34,7 @@ public sealed class EnemyMovement : MonoBehaviour
     {
         if (owner && isActiveAndEnabled) owner.Unregister(this);
         if (!health) health = GetComponent<Health>();
+        nextBladeHit = double.NegativeInfinity;
         target = player;
         definition = settings;
         owner = spawner;
