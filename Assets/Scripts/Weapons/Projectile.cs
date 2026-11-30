@@ -6,6 +6,7 @@ using UnityEngine;
 public sealed class Projectile : MonoBehaviour
 {
     [SerializeField, Min(0.01f)] private float hitRadius = 0.14f;
+    [SerializeField] private Transform visual;
     private readonly List<RaycastHit2D> hits = new(8);
     private Rigidbody2D body;
     private Vector2 direction;
@@ -23,6 +24,7 @@ public sealed class Projectile : MonoBehaviour
         body.simulated = true;
         body.position = transform.position;
         body.rotation = 0f;
+        if (visual) visual.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(heading.y, heading.x) * Mathf.Rad2Deg);
         body.angularVelocity = 0f;
         body.linearVelocity = Vector2.zero;
         direction = heading.normalized;

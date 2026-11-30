@@ -8,21 +8,25 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 191505129642358800, guid: 764644d24879b48d6beeecb656ec9de6, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: 064b1881435e64332ae6fc465dddcc40, type: 2}
     - target: {fileID: 3207064332466851732, guid: 764644d24879b48d6beeecb656ec9de6, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: -712631045867808456, guid: b670ab75dde984907b8570040daa08c5, type: 3}
+      objectReference: {fileID: 2144301238, guid: a20f50948fe0040189bb09cd908952bf, type: 3}
     - target: {fileID: 3207064332466851732, guid: 764644d24879b48d6beeecb656ec9de6, type: 3}
       propertyPath: m_Color.b
-      value: 0.827451
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3207064332466851732, guid: 764644d24879b48d6beeecb656ec9de6, type: 3}
       propertyPath: m_Color.g
-      value: 0.36862746
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3207064332466851732, guid: 764644d24879b48d6beeecb656ec9de6, type: 3}
       propertyPath: m_Color.r
-      value: 0.68235296
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 6044113961892191633, guid: 764644d24879b48d6beeecb656ec9de6, type: 3}
       propertyPath: m_LocalScale.x

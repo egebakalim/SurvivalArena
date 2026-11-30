@@ -8,6 +8,7 @@ public sealed class ArcanePulse : MonoBehaviour
     [SerializeField] private WeaponDefinition definition;
     [SerializeField] private EnemySpawner targets;
     [SerializeField] private LineRenderer ring;
+    [SerializeField] private SpriteRenderer seal;
     private const float FlashDuration = .22f;
     private readonly List<EnemyMovement> victims = new(EnemySpawner.HardLimit);
     private WeaponInventory inventory;
@@ -51,7 +52,8 @@ public sealed class ArcanePulse : MonoBehaviour
         if (!ring.enabled) return;
         float progress = (float)(now - lastPulse) / FlashDuration;
         ring.enabled = progress < 1f;
+        if (seal) seal.enabled = ring.enabled;
         ring.transform.position = origin;
-        ring.transform.localScale = Vector3.one * (flashRadius * Mathf.Lerp(.15f, 1f, progress));
+        ring.transform.localScale = Vector3.one * flashRadius;
     }
 }
