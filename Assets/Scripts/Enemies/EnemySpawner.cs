@@ -29,6 +29,9 @@ public sealed class EnemySpawner : MonoBehaviour
     public EnemyPool GruntPool => variants[0].pool;
     public event System.Action<Vector2, int> EnemyKilled;
 
+    public event System.Action<Vector2, int> EnemyDamaged;
+    private void ReportDamage(Vector2 position, int applied) => EnemyDamaged?.Invoke(position, applied);
+
     public int ActiveCount => active.Count;
     public int PopulationLimit => waves && waves.isActiveAndEnabled && waves.Count > 0
         ? Mathf.Min(HardLimit, waves.Current.ActiveLimit)
@@ -172,8 +175,17 @@ public sealed class EnemySpawner : MonoBehaviour
         return nearest;
     }
 
-    internal bool TryRegister(EnemyMovement enemy) =>
-        active.Contains(enemy) || (HasCapacity && active.Add(enemy));
+    internal bool TryRegister(EnemyMovement enemy)
+    {
+        if (active.Contains(enemy)) return true;
+        if (!HasCapacity || !active.Add(enemy)) return false;
+        enemy.GetComponent<Health>().Damaged += ReportDamage;
+        return true;
+    }
 
-    internal void Unregister(EnemyMovement enemy) => active.Remove(enemy);
+    internal void Unregister(EnemyMovement enemy)
+    {
+        if (active.Remove(enemy) && enemy.TryGetComponent<Health>(out var health))
+            health.Damaged -= ReportDamage;
+    }
 }

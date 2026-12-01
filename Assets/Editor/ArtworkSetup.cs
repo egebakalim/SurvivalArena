@@ -11,9 +11,12 @@ using UnityEngine.Tilemaps;
 public static class ArtworkSetup
 {
     private const string Menu = "Tools/Survival Arena/Set Up Pixel Artwork";
+    private const string CharacterMenu = "Tools/Survival Arena/Repair Character Artwork";
+    private const float EnemyVisualScale = 1.4f;
     private const string Folder = "Assets/Art/Survival/";
     private const int FrameSize = 32;
 
+    [MenuItem(CharacterMenu, true)]
     [MenuItem(Menu, true)]
     private static bool Available() => !EditorApplication.isPlayingOrWillChangePlaymode &&
         PrefabStageUtility.GetCurrentPrefabStage() == null && SceneManager.GetActiveScene().path == "Assets/Scenes/GameScene.unity";
@@ -26,23 +29,8 @@ public static class ArtworkSetup
         var roots = scene.GetRootGameObjects();
         T Find<T>() where T : Component => roots.SelectMany(r => r.GetComponentsInChildren<T>(true)).Single();
 
-        void Character(string name, GameObject host)
-        {
-            var frames = ImportSheet(name, 8);
-            var controller = Controller(name, frames);
-            ApplySprite(host, frames[0]);
-            var animator = Ensure<Animator>(host);
-            animator.runtimeAnimatorController = controller;
-            animator.applyRootMotion = false;
-            animator.updateMode = AnimatorUpdateMode.Normal;
-            animator.keepAnimatorStateOnDisable = false;
-            Ensure<CharacterAnimation>(host);
-        }
-
         var player = Find<PlayerMovement>();
-        Character("Mage", player.gameObject);
-        foreach (string name in new[] { "Grunt", "Runner", "Brute" })
-            EditPrefab($"Assets/Enemies/{name}.prefab", host => Character(name, host));
+        ConfigureCharacters(player);
 
         var bolt = ImportSheet("MagicBolt", 1)[0];
         var gem = ImportSheet("ExperienceCrystal", 1)[0];
@@ -107,14 +95,57 @@ public static class ArtworkSetup
         if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save GameScene.");
     }
 
-    private static Sprite[] ImportSheet(string name, int count)
+    [MenuItem(CharacterMenu)]
+    public static void RepairCharacters()
+    {
+        if (!Available()) throw new InvalidOperationException("Open GameScene in Edit Mode.");
+        var scene = SceneManager.GetActiveScene();
+        var player = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<PlayerMovement>(true)).Single();
+        ConfigureCharacters(player);
+        AssetDatabase.SaveAssets();
+        EditorSceneManager.MarkSceneDirty(scene);
+        if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save GameScene.");
+    }
+
+    private static void ConfigureCharacters(PlayerMovement player)
+    {
+        void Character(string name, GameObject host, float artScale)
+        {
+            // The renderer animates full frames. Changing PPU scales the opaque silhouette
+            // and its padding together, without scaling the rigidbody or its collider.
+            var frames = ImportSheet(name, 8, FrameSize / artScale);
+            var controller = Controller(name, frames);
+            ApplySprite(host, frames[0]);
+            if (host == player.gameObject)
+            {
+                var renderer = host.GetComponent<SpriteRenderer>();
+                renderer.enabled = true;
+                renderer.drawMode = SpriteDrawMode.Simple;
+                renderer.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(
+                    "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Lit-Default.mat");
+            }
+            var animator = Ensure<Animator>(host);
+            animator.enabled = true;
+            animator.runtimeAnimatorController = controller;
+            animator.applyRootMotion = false;
+            animator.updateMode = AnimatorUpdateMode.Normal;
+            animator.keepAnimatorStateOnDisable = false;
+            Ensure<CharacterAnimation>(host).enabled = true;
+        }
+
+        Character("Mage", player.gameObject, 1f);
+        foreach (string name in new[] { "Grunt", "Runner", "Brute" })
+            EditPrefab($"Assets/Enemies/{name}.prefab", host => Character(name, host, EnemyVisualScale));
+    }
+
+    private static Sprite[] ImportSheet(string name, int count, float pixelsPerUnit = FrameSize)
     {
         string path = Folder + name + ".png";
         var importer = AssetImporter.GetAtPath(path) as TextureImporter;
         if (!importer) throw new InvalidOperationException($"Missing {path}. Run Tools/generate_pixel_art.py.");
         importer.textureType = TextureImporterType.Sprite;
         importer.spriteImportMode = count == 1 ? SpriteImportMode.Single : SpriteImportMode.Multiple;
-        importer.spritePixelsPerUnit = FrameSize;
+        importer.spritePixelsPerUnit = pixelsPerUnit;
         importer.filterMode = FilterMode.Point;
         importer.textureCompression = TextureImporterCompression.Uncompressed;
         importer.mipmapEnabled = false;
@@ -156,15 +187,24 @@ public static class ArtworkSetup
         {
             string path = Folder + name + state + ".anim";
             var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
-            if (clip) return clip;
-            clip = new AnimationClip { name = name + state, frameRate = fps };
+            bool create = !clip;
+            if (!create && name != "Mage") return clip;
+            if (create) clip = new AnimationClip { name = name + state, frameRate = fps };
+            var binding = EditorCurveBinding.PPtrCurve("", typeof(SpriteRenderer), "m_Sprite");
             var keys = Enumerable.Range(0, 5).Select(i => new ObjectReferenceKeyframe
                 { time = (float)i / fps, value = frames[offset + i % 4] }).ToArray();
-            AnimationUtility.SetObjectReferenceCurve(clip, EditorCurveBinding.PPtrCurve("", typeof(SpriteRenderer), "m_Sprite"), keys);
+            var current = AnimationUtility.GetObjectReferenceCurve(clip, binding);
+            if (!create && current != null && current.Length == keys.Length &&
+                current.Zip(keys, (a, b) => a.time == b.time && a.value == b.value).All(match => match) &&
+                clip.frameRate == fps && clip.isLooping) return clip;
+            if (!create) Undo.RecordObject(clip, "Repair mage animation frames");
+            clip.frameRate = fps;
+            AnimationUtility.SetObjectReferenceCurve(clip, binding, keys);
             var loop = AnimationUtility.GetAnimationClipSettings(clip);
             loop.loopTime = true;
             AnimationUtility.SetAnimationClipSettings(clip, loop);
-            AssetDatabase.CreateAsset(clip, path);
+            if (create) AssetDatabase.CreateAsset(clip, path);
+            else EditorUtility.SetDirty(clip);
             return clip;
         }
 
@@ -172,7 +212,23 @@ public static class ArtworkSetup
         var walk = Clip("Walk", 4, 8);
         string controllerPath = Folder + name + ".controller";
         var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(controllerPath);
-        if (controller) return controller;
+        if (controller)
+        {
+            if (name == "Mage")
+            {
+                foreach (var child in controller.layers[0].stateMachine.states)
+                {
+                    var expected = child.state.name == "Idle" ? idle : child.state.name == "Walk" ? walk : null;
+                    if (expected && child.state.motion != expected)
+                    {
+                        Undo.RecordObject(child.state, "Repair mage state motion");
+                        child.state.motion = expected;
+                        EditorUtility.SetDirty(child.state);
+                    }
+                }
+            }
+            return controller;
+        }
         controller = AnimatorController.CreateAnimatorControllerAtPath(controllerPath);
         controller.AddParameter("Walking", AnimatorControllerParameterType.Bool);
         var machine = controller.layers[0].stateMachine;

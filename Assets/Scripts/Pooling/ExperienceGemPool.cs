@@ -11,6 +11,8 @@ public sealed class ExperienceGemPool : PrefabPool<ExperienceGem>
     internal float AttractionMultiplier => player.AttractionMultiplier;
     internal bool CanCollect => isActiveAndEnabled && run.State == GameState.Playing && playerHealth.IsAlive;
 
+    public event System.Action<Vector2> Collected;
+
     private void Reset()
     {
         prewarmCount = 100;
@@ -55,7 +57,8 @@ public sealed class ExperienceGemPool : PrefabPool<ExperienceGem>
         if (!CanCollect) return;
         long reward = gem.Value;
         // End the lease before publishing the player's XP change. A repeated return cannot pay twice.
-        if (Return(gem)) player.TryAddExperience(reward);
+        Vector2 position = gem.transform.position;
+        if (Return(gem) && player.TryAddExperience(reward)) Collected?.Invoke(position);
     }
 
     protected override void ClearRuntimeState(ExperienceGem gem) => gem.ClearLease();

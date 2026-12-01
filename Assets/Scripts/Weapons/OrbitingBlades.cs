@@ -18,6 +18,8 @@ public sealed class OrbitingBlades : MonoBehaviour
     public float Cooldown => inventory.Interval(definition.AttackInterval);
     public int Damage => inventory.Damage(definition.Damage);
 
+    public event System.Action<Vector2> Hit;
+
     private void Awake()
     {
         inventory = GetComponent<WeaponInventory>();
@@ -39,8 +41,8 @@ public sealed class OrbitingBlades : MonoBehaviour
             foreach (var hit in hits)
             {
                 var other = hit.attachedRigidbody;
-                if (other && other.TryGetComponent<EnemyMovement>(out var enemy))
-                    enemy.TryBladeHit(now, Cooldown, Damage);
+                if (other && other.TryGetComponent<EnemyMovement>(out var enemy) && enemy.TryBladeHit(now, Cooldown, Damage))
+                    Hit?.Invoke(center);
             }
         }
     }

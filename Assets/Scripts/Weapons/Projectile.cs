@@ -53,15 +53,16 @@ public sealed class Projectile : MonoBehaviour
             Rigidbody2D other = hits[i].rigidbody;
             if (!other) // The arena's four walls are static colliders.
             {
-                Release();
+                Impact(hits[i].point);
                 return;
             }
             if (!other.TryGetComponent<EnemyMovement>(out var enemy) || !enemy.IsTargetable) continue;
             if (!other.TryGetComponent<IDamageable>(out var receiver)) continue;
 
             flying = false;
+            Vector2 point = hits[i].point;
             receiver.TryApplyDamage(damage);
-            Release();
+            Impact(point);
             return;
         }
         body.MovePosition(body.position + direction * distance);
@@ -69,6 +70,13 @@ public sealed class Projectile : MonoBehaviour
     }
 
     private void OnDisable() => flying = false;
+
+    private void Impact(Vector2 point)
+    {
+        var pool = owner;
+        Release();
+        if (pool) pool.ReportImpact(point);
+    }
 
     private void Release()
     {

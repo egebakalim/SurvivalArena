@@ -25,6 +25,7 @@ public sealed class GameManager : MonoBehaviour
     public int Kills { get; private set; }
     public event Action<GameState> StateChanged;
     public event Action OfferChanged;
+    public event Action UpgradeSelected;
     public event Action<int> KillsChanged;
     public event Action<int> SecondChanged;
 
@@ -82,6 +83,7 @@ public sealed class GameManager : MonoBehaviour
             State = GameState.Playing;
             StateChanged?.Invoke(State);
         }
+        UpgradeSelected?.Invoke();
         return true;
     }
 

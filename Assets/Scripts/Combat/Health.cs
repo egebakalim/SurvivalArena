@@ -15,6 +15,7 @@ public sealed class Health : MonoBehaviour, IDamageable
     public bool IsAlive => CurrentHealth > 0;
     public event Action<int, int> Changed;
     public event Action Died;
+    public event Action<Vector2, int> Damaged;
 
     private void Awake()
     {
@@ -44,11 +45,16 @@ public sealed class Health : MonoBehaviour, IDamageable
         if (amount <= 0 || !isActiveAndEnabled || !IsAlive || now < vulnerableAt)
             return false;
 
-        CurrentHealth = Mathf.Max(0, CurrentHealth - amount);
+        int applied = Mathf.Min(amount, CurrentHealth);
+        // A lethal hit can return and move the body during Died. Capture its listeners and position first.
+        var notify = Damaged;
+        Vector2 position = transform.position;
+        CurrentHealth -= applied;
         bool lethal = CurrentHealth == 0;
         vulnerableAt = now + invulnerabilityDuration;
         Changed?.Invoke(CurrentHealth, MaximumHealth);
         if (lethal) Died?.Invoke();
+        notify?.Invoke(position, applied);
         return true;
     }
 }

@@ -21,6 +21,8 @@ public sealed class ArcanePulse : MonoBehaviour
     public float Interval => inventory.Interval(definition.AttackInterval);
     public float Radius => inventory.Range(definition.TargetingRange + .5f * Mathf.Max(0, inventory.Level(WeaponKind.ArcanePulse) - 1));
 
+    public event System.Action Activated;
+
     private void Awake()
     {
         inventory = GetComponent<WeaponInventory>();
@@ -46,6 +48,7 @@ public sealed class ArcanePulse : MonoBehaviour
                 flashRadius = Radius;
                 ring.enabled = true;
                 nextCheck = now + Interval;
+                Activated?.Invoke();
             }
             else nextCheck = now + Mathf.Min(.1f, Interval);
         }
@@ -54,6 +57,10 @@ public sealed class ArcanePulse : MonoBehaviour
         ring.enabled = progress < 1f;
         if (seal) seal.enabled = ring.enabled;
         ring.transform.position = origin;
-        ring.transform.localScale = Vector3.one * flashRadius;
+        float expansion = Mathf.Lerp(.18f, 1f, Mathf.Clamp01(progress * 1.5f));
+        ring.transform.localScale = Vector3.one * (flashRadius * expansion);
+        // Keep the runes on the actual hit boundary as the inner ring expands.
+        if (seal && seal.sprite)
+            seal.transform.localScale = Vector3.one / (expansion * seal.sprite.bounds.extents.x);
     }
 }

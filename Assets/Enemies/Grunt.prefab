@@ -18,6 +18,7 @@ GameObject:
   - component: {fileID: 2422393870737488585}
   - component: {fileID: 191505129642358800}
   - component: {fileID: 2513285364712278920}
+  - component: {fileID: 1491194178170228220}
   m_Layer: 0
   m_Name: Grunt
   m_TagString: Untagged
@@ -246,3 +247,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7ee38bbdac700482a8391a8a849acbb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharacterAnimation
+--- !u!114 &1491194178170228220
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7510476944248371384}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b283626ab8f6f4a5c9c93f81816fa9a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HitFlash

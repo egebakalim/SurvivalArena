@@ -2,6 +2,10 @@ using UnityEngine;
 
 public sealed class ProjectilePool : PrefabPool<Projectile>
 {
+    public event System.Action Fired;
+    public event System.Action<Vector2> Impact;
+    internal void ReportImpact(Vector2 point) => Impact?.Invoke(point);
+
     private void Reset()
     {
         prewarmCount = 24;
@@ -16,6 +20,7 @@ public sealed class ProjectilePool : PrefabPool<Projectile>
         if (!TryRent(position, out var bolt)) return false;
         bolt.Prepare(this, direction, damage, speed, lifetime);
         bolt.gameObject.SetActive(true);
+        Fired?.Invoke();
         return true;
     }
 
