@@ -6,7 +6,7 @@ Survive five minutes of escalating waves with automatic Magic Bolt, Orbiting Bla
 
 | Artifact | Size | Verification |
 |---|---:|---|
-| Production iOS Xcode project | 1,199.76 MiB | Xcode compiled the unsigned ARM64 Release application for iPhoneOS. Final installation and gameplay confirmation on a physical iPhone are pending. |
+| Production iOS Xcode project | 1,199.76 MiB | Xcode built and signed the ARM64 Release application. It was installed on a physical iPhone 17 Pro, where the developer confirmed gameplay. |
 | Production Web directory | 63.58 MiB | Served over loopback HTTP in desktop Chrome. Tested main menu, keyboard and mouse-stick movement, combat, XP, upgrade selection, pause, resume, confirmed restart and resizing. Web Audio reached the running state following interaction. The test browser was muted. |
 | Web distribution ZIP | 19.60 MiB | Fresh archive with index.html at its root. SHA-256: `1b47c1cec41a38bfb8c0d74ef515e93d934d815e23958160411a0a7c4099f95f`. |
 
