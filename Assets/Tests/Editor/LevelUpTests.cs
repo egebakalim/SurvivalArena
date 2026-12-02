@@ -37,6 +37,7 @@ public class LevelUpTests
         yield return new EnterPlayMode();
         yield return SceneManager.LoadSceneAsync("Assets/Scenes/GameScene.unity");
         yield return null;
+        StartGameFixture.ClickStart();
         var run = One<GameManager>();
         var upgrades = One<PlayerUpgrades>();
         var xp = upgrades.Experience;

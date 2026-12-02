@@ -22,6 +22,8 @@ public class PoolingTests
         var scene = EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/GameScene.unity",
             new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));
         while (!scene.isDone) yield return null;
+        yield return null;
+        StartGameFixture.ClickStart();
         var enemies = Object.FindFirstObjectByType<EnemySpawner>().GruntPool;
         var bolts = Object.FindFirstObjectByType<ProjectilePool>();
         var spawner = Object.FindFirstObjectByType<EnemySpawner>();
@@ -30,8 +32,8 @@ public class PoolingTests
         spawner.enabled = false;
         var player = gun.GetComponent<Health>();
         var definition = UnityEditor.AssetDatabase.LoadAssetAtPath<EnemyDefinition>("Assets/Enemies/Grunt.asset");
-        Assert.AreEqual(60, enemies.InactiveCount);
-        Assert.AreEqual(60, enemies.GetComponentsInChildren<EnemyLife>(true).Length);
+        Assert.AreEqual(76, enemies.InactiveCount);
+        Assert.AreEqual(76, enemies.GetComponentsInChildren<EnemyLife>(true).Length);
         Assert.AreEqual(24, bolts.InactiveCount);
         Assert.AreEqual(24, bolts.GetComponentsInChildren<Projectile>(true).Length);
 
@@ -52,7 +54,7 @@ public class PoolingTests
             yield return GameplayTime(.2f);
             Assert.AreEqual(life + 1, deaths);
             Assert.IsFalse(hp.TryApplyDamage(10));
-            Assert.AreEqual(60, enemies.InactiveCount);
+            Assert.AreEqual(76, enemies.InactiveCount);
             Assert.AreEqual(0, enemies.ActiveCount);
             Assert.AreEqual(0, spawner.ActiveCount);
             Assert.IsNull(spawner.NearestEnemy(position, 10f));
@@ -62,7 +64,7 @@ public class PoolingTests
                 Assert.AreSame(target, spawner.NearestEnemy(position, 1f));
             }
         }
-        Assert.AreEqual(60, enemies.TotalCreated);
+        Assert.AreEqual(76, enemies.TotalCreated);
         Assert.AreEqual(24, bolts.TotalCreated);
 
         // All these shots miss. Their short lifetime must replace the previous lease's lifetime.
@@ -91,6 +93,8 @@ public class PoolingTests
         var scene = EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/GameScene.unity",
             new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));
         while (!scene.isDone) yield return null;
+        yield return null;
+        StartGameFixture.ClickStart();
         var pool = Object.FindFirstObjectByType<EnemySpawner>().GruntPool;
         var bolts = Object.FindFirstObjectByType<ProjectilePool>();
         var spawner = Object.FindFirstObjectByType<EnemySpawner>();
@@ -107,7 +111,9 @@ public class PoolingTests
         // Spawning occurs in LateUpdate. Wait for the rented body to receive its first physics tick.
         yield return GameplayTime(Time.fixedDeltaTime * 2);
         Assert.Greater(Vector2.Dot(body.linearVelocity, (Vector2)player.transform.position - body.position), 0f);
-        Vector2 contactPosition = (Vector2)player.transform.position + Vector2.right * 0.82f;
+        float touchingDistance = player.GetComponent<Collider2D>().bounds.extents.x +
+            enemy.GetComponent<Collider2D>().bounds.extents.x - .02f;
+        Vector2 contactPosition = (Vector2)player.transform.position + Vector2.right * touchingDistance;
         enemy.transform.position = contactPosition;
         body.position = contactPosition;
         Physics2D.SyncTransforms();
@@ -116,7 +122,7 @@ public class PoolingTests
         Assert.IsTrue(health.TryApplyDamage(20));
         player.ResetHealth(100);
         var definition = UnityEditor.AssetDatabase.LoadAssetAtPath<EnemyDefinition>("Assets/Enemies/Grunt.asset");
-        Assert.IsTrue(pool.TrySpawn((Vector2)player.transform.position + Vector2.right * .82f, player, definition, spawner));
+        Assert.IsTrue(pool.TrySpawn((Vector2)player.transform.position + Vector2.right * touchingDistance, player, definition, spawner));
         yield return GameplayTime(.12f);
         Assert.AreEqual(90, player.CurrentHealth, "The previous life's contact cooldown must be cleared.");
         gun.enabled = true;

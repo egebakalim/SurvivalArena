@@ -224,5 +224,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a75c0eb2c2dc40ad90879585049c7fc8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Projectile
-  hitRadius: 0.14
+  hitRadius: 0.055
   visual: {fileID: 2940561688993449961}

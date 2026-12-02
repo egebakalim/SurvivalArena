@@ -10,7 +10,11 @@ public sealed class CombatEffects : MonoBehaviour
     [SerializeField] private Material particleMaterial;
     private readonly TextMeshPro[] numbers = new TextMeshPro[MaxNumbers];
     private readonly float[] ages = new float[MaxNumbers];
-    private int created;
+    // Live labels occupy the front of the array. Expiration swaps the last live label into its slot.
+    private int created, active;
+#if UNITY_IOS && DEVELOPMENT_BUILD && !UNITY_EDITOR
+    internal int NumberPoolExpansions => Mathf.Max(0, created - WarmNumbers);
+#endif
     private ParticleSystem sparks;
 
     private void Awake()
@@ -45,7 +49,7 @@ public sealed class CombatEffects : MonoBehaviour
         obj.transform.SetParent(transform, false);
         var text = obj.AddComponent<TextMeshPro>();
         text.font = font;
-        text.fontSize = 4;
+        text.fontSize = 3.2f;
         text.alignment = TextAlignmentOptions.Center;
         text.rectTransform.sizeDelta = new Vector2(2, .7f);
         text.renderer.sortingOrder = 10;
@@ -54,13 +58,12 @@ public sealed class CombatEffects : MonoBehaviour
 
     public void Number(Vector2 position, int damage)
     {
-        int slot = 0;
-        while (slot < created && numbers[slot].gameObject.activeSelf) slot++;
-        if (slot == MaxNumbers) return;
+        if (active == MaxNumbers) return;
+        int slot = active++;
         if (slot == created) CreateNumber();
         var number = numbers[slot];
         ages[slot] = 0;
-        number.transform.position = position + new Vector2((slot % 3 - 1) * .12f, .46f);
+        number.transform.position = position + new Vector2((slot % 3 - 1) * .12f, .36f);
         number.color = new Color32(255, 229, 170, 255);
         number.SetText("{0}", damage);
         number.gameObject.SetActive(true);
@@ -74,7 +77,7 @@ public sealed class CombatEffects : MonoBehaviour
             float angle = (i * 2.39996f + position.x) % (2 * Mathf.PI);
             var particle = new ParticleSystem.EmitParams {
                 position = position, velocity = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * (speed * (.6f + .2f * (i % 3))),
-                startColor = color, startLifetime = .18f + .04f * (i % 4), startSize = .065f + .025f * (i % 3),
+                startColor = color, startLifetime = .18f + .04f * (i % 4), startSize = .052f + .018f * (i % 3),
                 rotation = angle * Mathf.Rad2Deg
             };
             sparks.Emit(particle, 1);
@@ -85,20 +88,27 @@ public sealed class CombatEffects : MonoBehaviour
     {
         float dt = Time.deltaTime;
         if (dt <= 0) return;
-        for (int i = 0; i < created; i++)
+        for (int i = active - 1; i >= 0; i--)
         {
             var n = numbers[i];
-            if (!n.gameObject.activeSelf) continue;
             ages[i] += dt;
-            if (ages[i] >= Lifetime) { n.gameObject.SetActive(false); continue; }
-            n.transform.position += Vector3.up * (1.05f * dt);
+            if (ages[i] >= Lifetime)
+            {
+                n.gameObject.SetActive(false);
+                active--;
+                numbers[i] = numbers[active];
+                ages[i] = ages[active];
+                numbers[active] = n;
+                continue;
+            }
+            n.transform.position += Vector3.up * (.78f * dt);
             n.alpha = Mathf.Clamp01((Lifetime - ages[i]) / .26f);
         }
     }
 
     public void Clear()
     {
-        for (int i = 0; i < created; i++) numbers[i].gameObject.SetActive(false);
+        while (active > 0) numbers[--active].gameObject.SetActive(false);
         sparks.Clear();
     }
 }

@@ -18,6 +18,15 @@ public sealed class GameManager : MonoBehaviour
     private bool ownsFreeze;
     private bool restarting;
 
+    private static bool startAfterRestart;
+
+    [RuntimeInitializeOnLoadMethod(
+    RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetRestartFlag()
+    {
+    startAfterRestart = false;
+    }
+
     public EnemySpawner EnemySpawner => spawner;
     public GameState State { get; private set; } = GameState.Initializing;
     public float ElapsedTime { get; private set; }
@@ -29,8 +38,15 @@ public sealed class GameManager : MonoBehaviour
     public event Action<int> KillsChanged;
     public event Action<int> SecondChanged;
 
+#if UNITY_IOS && !UNITY_EDITOR
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void ConfigureFrameRate() => Application.targetFrameRate = 60;
+#endif
+
     private void Start()
     {
+        bool restartImmediately = startAfterRestart;
+        startAfterRestart = false;
         if (!upgrades || !player || !player.TryGetComponent(out playerHealth) || !spawner || !spawner.enabled ||
             !projectiles || !projectiles.enabled)
         {
@@ -41,11 +57,18 @@ public sealed class GameManager : MonoBehaviour
         Time.timeScale = 1f;
         playerHealth.Died += OnPlayerDied;
         spawner.EnemyKilled += OnEnemyKilled;
-        startedAt = Time.timeAsDouble;
-        State = GameState.Playing;
-        StateChanged?.Invoke(State);
-        if (!playerHealth.IsAlive) OnPlayerDied();
-    }
+#if UNITY_IOS && DEVELOPMENT_BUILD && !UNITY_EDITOR
+        gameObject.AddComponent<IosPerformanceRecorder>().Initialize(this);
+#endif
+        State = GameState.MainMenu;
+        ownsFreeze = true;
+        Time.timeScale = 0f;
+
+        if (restartImmediately)
+            StartRun();
+        else
+            StateChanged?.Invoke(State);
+        }
 
     private void OnEnemyKilled(Vector2 position, int experienceReward)
     {
@@ -123,13 +146,58 @@ public sealed class GameManager : MonoBehaviour
     }
 #endif
 
-    public void Restart()
+    public void StartRun()
     {
-        if (restarting || (State != GameState.GameOver && State != GameState.Victory)) return;
-        restarting = true;
-        RestoreTime();
-        SceneManager.LoadScene(gameObject.scene.path, LoadSceneMode.Single);
+        if (State != GameState.MainMenu || restarting)
+            return;
+
+        ownsFreeze = false;
+        Time.timeScale = 1f;
+        playingScale = 1f;
+
+        startedAt = Time.timeAsDouble;
+        State = GameState.Playing;
+        StateChanged?.Invoke(State);
+
+        if (!playerHealth.IsAlive)
+            OnPlayerDied();
     }
+    public void Pause()
+    {
+        if (State != GameState.Playing || restarting) return;
+        playingScale = Time.timeScale;
+        ownsFreeze = true;
+        Time.timeScale = 0f;
+        State = GameState.Paused;
+        StateChanged?.Invoke(State);
+    }
+
+    public void Resume()
+    {
+        if (State != GameState.Paused || restarting) return;
+        ownsFreeze = false;
+        Time.timeScale = playingScale;
+        State = GameState.Playing;
+        StateChanged?.Invoke(State);
+    }
+
+    public void Restart()
+{
+    if (restarting ||
+        (State != GameState.GameOver &&
+         State != GameState.Victory &&
+         State != GameState.Paused))
+        return;
+
+    restarting = true;
+    startAfterRestart = true;
+
+    RestoreTime();
+
+    SceneManager.LoadScene(
+        gameObject.scene.path,
+        LoadSceneMode.Single);
+}
 
     private void RestoreTime()
     {

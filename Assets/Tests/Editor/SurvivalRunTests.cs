@@ -17,7 +17,7 @@ public class SurvivalRunTests
         Object.FindObjectsByType<T>(FindObjectsSortMode.None).Single();
 
     private static TMP_Text TextNamed(string name) => Object.FindObjectsByType<TMP_Text>(
-        FindObjectsInactive.Include, FindObjectsSortMode.None).Single(t => t.name == name);
+        FindObjectsInactive.Include, FindObjectsSortMode.None).Single(t => t.name == name && (name != "Title" || t.transform.parent.name == "Run Results"));
 
     private static IEnumerator Until(System.Func<bool> condition)
     {
@@ -46,8 +46,8 @@ public class SurvivalRunTests
         Assert.AreEqual(100, One<PlayerDeath>().GetComponent<Health>().CurrentHealth);
         Assert.AreEqual(0, One<GameManager>().Kills);
         Assert.AreEqual("00:00", TextNamed("Timer").text);
-        Assert.IsTrue(One<PlayerMovement>().enabled && One<PlayerInputReader>().enabled && One<OnScreenStick>().enabled);
-        Assert.AreEqual(60, One<EnemySpawner>().GruntPool.InactiveCount);
+        Assert.IsTrue(One<PlayerMovement>().enabled && One<PlayerInputReader>().enabled && One<FloatingJoystick>().enabled);
+        Assert.AreEqual(76, One<EnemySpawner>().GruntPool.InactiveCount);
         Assert.AreEqual(24, One<ProjectilePool>().InactiveCount);
     }
 
@@ -57,6 +57,8 @@ public class SurvivalRunTests
         yield return new EnterPlayMode();
         var load = SceneManager.LoadSceneAsync("Assets/Scenes/GameScene.unity", LoadSceneMode.Single);
         while (!load.isDone) yield return null;
+        yield return null;
+        StartGameFixture.ClickStart();
         yield return Until(() => One<GameManager>().State == GameState.Playing);
         var manager = One<GameManager>();
         Assert.AreEqual("00:00", TextNamed("Timer").text);

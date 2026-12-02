@@ -12,7 +12,7 @@ public static class ArtworkSetup
 {
     private const string Menu = "Tools/Survival Arena/Set Up Pixel Artwork";
     private const string CharacterMenu = "Tools/Survival Arena/Repair Character Artwork";
-    private const float EnemyVisualScale = 1.4f;
+    private const float EnemyPixelsPerUnit = 24f;
     private const string Folder = "Assets/Art/Survival/";
     private const int FrameSize = 32;
 
@@ -57,7 +57,7 @@ public static class ArtworkSetup
         {
             ApplySprite(host, gem);
             // This pickup has no collider. Match the previous crystal's visible footprint.
-            host.transform.localScale = new Vector3(.70f, .90f, 1);
+            host.transform.localScale = new Vector3(.47f, .58f, 1);
         });
         var sword = ImportSheet("EnchantedSword", 1)[0];
         var blades = new SerializedObject(Find<OrbitingBlades>()).FindProperty("blades");
@@ -66,7 +66,7 @@ public static class ArtworkSetup
             var blade = (SpriteRenderer)blades.GetArrayElementAtIndex(i).objectReferenceValue;
             ApplySprite(blade.gameObject, sword);
             Undo.RecordObject(blade.transform, "Fit sword to blade hit radius");
-            blade.transform.localScale = Vector3.one * .68f;
+            blade.transform.localScale = Vector3.one * .54f;
         }
         var pulse = new SerializedObject(Find<ArcanePulse>());
         var ring = (LineRenderer)pulse.FindProperty("ring").objectReferenceValue;
@@ -89,10 +89,56 @@ public static class ArtworkSetup
         RunSetup.Bind(pulse, "seal", seal);
         pulse.ApplyModifiedProperties();
         var ground = Find<ArenaBounds>().transform.Find("Grid/Ground").GetComponent<Tilemap>();
-        PaintForest(ground, ImportSheet("ForestFloor", 16));
+        PaintForest(ground, ImportSheet("ForestFloor", 26));
+        ApplyMobile();
         AssetDatabase.SaveAssets();
         EditorSceneManager.MarkSceneDirty(scene);
         if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save GameScene.");
+    }
+
+    [MenuItem("Tools/Survival Arena/Apply Mobile Proportions", true)]
+    private static bool CanApplyMobile() => Available();
+
+    [MenuItem("Tools/Survival Arena/Apply Mobile Proportions")]
+    public static void ApplyMobile()
+    {
+        if (!Available()) throw new InvalidOperationException("Open GameScene in Edit Mode.");
+        var player = UnityEngine.Object.FindFirstObjectByType<PlayerMovement>();
+        var collider = player.GetComponent<BoxCollider2D>();
+        Undo.RecordObject(collider, "Fit mage body");
+        collider.size = new Vector2(.56f, .70f);
+        foreach (string name in new[] { "Grunt", "Runner", "Brute" })
+            EditPrefab($"Assets/Enemies/{name}.prefab", host =>
+            {
+                host.GetComponent<CircleCollider2D>().radius = name == "Brute" ? .49f : name == "Runner" ? .34f : .36f;
+            });
+        EditPrefab("Assets/Weapons/MagicBoltProjectile.prefab", host =>
+        {
+            var config = new SerializedObject(host.GetComponent<Projectile>());
+            config.FindProperty("hitRadius").floatValue = .055f;
+            config.ApplyModifiedProperties();
+        });
+        EditPrefab("Assets/Pickups/ExperienceGem.prefab", host => host.transform.localScale = new Vector3(.47f, .58f, 1));
+        var blades = new SerializedObject(player.GetComponent<OrbitingBlades>()).FindProperty("blades");
+        for (int i = 0; i < blades.arraySize; i++)
+        {
+            var blade = ((SpriteRenderer)blades.GetArrayElementAtIndex(i).objectReferenceValue).transform;
+            Undo.RecordObject(blade, "Fit orbiting blade");
+            blade.localScale = Vector3.one * .54f;
+        }
+        var pulse = new SerializedObject(player.GetComponent<ArcanePulse>());
+        var ring = (LineRenderer)pulse.FindProperty("ring").objectReferenceValue;
+        Undo.RecordObject(ring, "Fit pulse line");
+        ring.startWidth = ring.endWidth = .037f;
+        var seal = (SpriteRenderer)pulse.FindProperty("seal").objectReferenceValue;
+        Undo.RecordObject(seal, "Soften pulse boundary");
+        seal.color = new Color(1, 1, 1, .56f);
+        var follow = new SerializedObject(UnityEngine.Object.FindFirstObjectByType<CameraFollow>());
+        follow.FindProperty("preferredOrthographicSize").floatValue = 9;
+        follow.ApplyModifiedProperties();
+        MobileJoystickSetup.SetUp();
+        EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
+        EditorSceneManager.SaveScene(SceneManager.GetActiveScene());
     }
 
     [MenuItem(CharacterMenu)]
@@ -109,11 +155,11 @@ public static class ArtworkSetup
 
     private static void ConfigureCharacters(PlayerMovement player)
     {
-        void Character(string name, GameObject host, float artScale)
+        void Character(string name, GameObject host, float pixelsPerUnit)
         {
             // The renderer animates full frames. Changing PPU scales the opaque silhouette
             // and its padding together, without scaling the rigidbody or its collider.
-            var frames = ImportSheet(name, 8, FrameSize / artScale);
+            var frames = ImportSheet(name, 8, pixelsPerUnit);
             var controller = Controller(name, frames);
             ApplySprite(host, frames[0]);
             if (host == player.gameObject)
@@ -133,9 +179,25 @@ public static class ArtworkSetup
             Ensure<CharacterAnimation>(host).enabled = true;
         }
 
-        Character("Mage", player.gameObject, 1f);
+        Character("Mage", player.gameObject, FrameSize);
         foreach (string name in new[] { "Grunt", "Runner", "Brute" })
-            EditPrefab($"Assets/Enemies/{name}.prefab", host => Character(name, host, EnemyVisualScale));
+            EditPrefab($"Assets/Enemies/{name}.prefab", host => Character(name, host, EnemyPixelsPerUnit));
+    }
+
+    internal static void ConfigureLandscapeAndSize(ArenaBounds arena)
+    {
+        // A PPU-only reimport preserves the animator's existing sprite IDs and physics roots.
+        foreach (var name in new[] { "Mage", "Grunt", "Runner", "Brute" })
+        {
+            var importer = (TextureImporter)AssetImporter.GetAtPath(Folder + name + ".png");
+            float ppu = name == "Mage" ? FrameSize : EnemyPixelsPerUnit;
+            if (Mathf.Approximately(importer.spritePixelsPerUnit, ppu)) continue;
+            importer.spritePixelsPerUnit = ppu;
+            importer.SaveAndReimport();
+        }
+        var map = arena.transform.Find("Grid/Ground").GetComponent<Tilemap>();
+        PaintForest(map, ImportSheet("ForestFloor", 26));
+        AssetDatabase.SaveAssets();
     }
 
     private static Sprite[] ImportSheet(string name, int count, float pixelsPerUnit = FrameSize)
@@ -303,9 +365,23 @@ public static class ArtworkSetup
             else if (e) index = 9;
             else if (s) index = 10;
             else if (w) index = 11;
-            else if (random.Next(14) == 0) index = random.Next(5, 8);
-            else if (Mathf.PerlinNoise((x + 7) * .12f, (y + 3) * .12f) > .56f) index = random.Next(3, 5);
-            else index = random.Next(3);
+            else
+            {
+                // Two winding ancient roads link four fallen shrines. The surrounding groves
+                // form patches several cells wide, with open grass between landmarks.
+                float road = Mathf.Min(Mathf.Abs(y - 39 - 5 * Mathf.Sin(x * .12f)),
+                    Mathf.Abs(x - 39 - 6 * Mathf.Sin(y * .1f)));
+                float grove = Mathf.PerlinNoise((x + 17) * .11f, (y + 7) * .11f);
+                int dx = (x + 12) % 26 - 13, dy = (y + 10) % 27 - 13;
+                if (Mathf.Abs(dx) == 2 && Mathf.Abs(dy) == 2) index = 21;
+                else if (dx == 0 && dy == 0) index = 22;
+                else if (Mathf.Abs(dx) <= 2 && Mathf.Abs(dy) <= 2) index = random.Next(5) == 0 ? 20 : 16;
+                else if (road < 1.05f) index = random.Next(6) == 0 ? 24 : 16;
+                else if (road < 1.8f || grove < .31f) index = random.Next(24,26);
+                else if (grove > .62f && random.Next(3) == 0) index = random.Next(17,20);
+                else if (grove > .54f && random.Next(9) == 0) index = random.Next(2) == 0 ? 5 : 23;
+                else index = random.Next(3);
+            }
             cells[y * side + x] = tiles[index];
         }
         if (map.GetTilesBlock(area).SequenceEqual(cells)) return;

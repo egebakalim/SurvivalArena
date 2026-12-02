@@ -8,7 +8,7 @@ public sealed class CharacterAnimation : MonoBehaviour
     private Rigidbody2D body;
     private SpriteRenderer visual;
     private Animator animator;
-    private bool walking;
+    private bool walking, facingLeft;
 
     private void Awake()
     {
@@ -20,7 +20,7 @@ public sealed class CharacterAnimation : MonoBehaviour
     private void OnEnable()
     {
         // Each pooled life starts with the controller's default idle state and faces right.
-        walking = false;
+        facingLeft = walking = false;
         visual.flipX = false;
         animator.SetBool(Walking, false);
     }
@@ -29,7 +29,11 @@ public sealed class CharacterAnimation : MonoBehaviour
     {
         if (Time.deltaTime <= 0f) return;
         Vector2 velocity = body.linearVelocity;
-        if (Mathf.Abs(velocity.x) > .02f) visual.flipX = velocity.x < 0;
+        if (Mathf.Abs(velocity.x) > .02f && facingLeft != (velocity.x < 0))
+        {
+            facingLeft = velocity.x < 0;
+            visual.flipX = facingLeft;
+        }
         bool moving = velocity.sqrMagnitude > .0025f;
         if (moving == walking) return;
         walking = moving;

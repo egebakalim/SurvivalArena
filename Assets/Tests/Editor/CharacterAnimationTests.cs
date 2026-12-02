@@ -13,6 +13,7 @@ public class CharacterAnimationTests
         yield return new EnterPlayMode();
         yield return SceneManager.LoadSceneAsync("Assets/Scenes/GameScene.unity");
         yield return null;
+        StartGameFixture.ClickStart();
         var player = Object.FindFirstObjectByType<PlayerMovement>();
         // The same pooled bolt should point along each new heading.
         var bolts = Object.FindFirstObjectByType<ProjectilePool>();

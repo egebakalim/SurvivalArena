@@ -1,3 +1,4 @@
+using Unity.Profiling;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -5,6 +6,9 @@ using UnityEngine;
 [DefaultExecutionOrder(250)] // Sample the camera and wave after their LateUpdates.
 public sealed class EnemySpawner : MonoBehaviour
 {
+    private static readonly ProfilerMarker SpawnMarker = new("SurvivalArena.SpawnBatch");
+    private static readonly ProfilerMarker TargetMarker = new("SurvivalArena.NearestEnemy");
+
     [SerializeField] private Transform player;
     [SerializeField] private Camera worldCamera;
     [SerializeField] private ArenaBounds arena;
@@ -32,6 +36,9 @@ public sealed class EnemySpawner : MonoBehaviour
     public event System.Action<Vector2, int> EnemyDamaged;
     private void ReportDamage(Vector2 position, int applied) => EnemyDamaged?.Invoke(position, applied);
 
+#if UNITY_IOS && DEVELOPMENT_BUILD && !UNITY_EDITOR
+    internal WaveController RecordedWaves => waves;
+#endif
     public int ActiveCount => active.Count;
     public int PopulationLimit => waves && waves.isActiveAndEnabled && waves.Count > 0
         ? Mathf.Min(HardLimit, waves.Current.ActiveLimit)
@@ -104,6 +111,7 @@ public sealed class EnemySpawner : MonoBehaviour
         remaining -= Time.deltaTime;
         if (remaining > 0f) return;
         ResetInterval();
+        using var sample = SpawnMarker.Auto();
         var wave = waves.Current;
         for (int i = 0; i < wave.BatchSize && HasCapacity; i++)
         {
@@ -161,6 +169,7 @@ public sealed class EnemySpawner : MonoBehaviour
 
     public EnemyMovement NearestEnemy(Vector2 origin, float range)
     {
+        using var sample = TargetMarker.Auto();
         if (range <= 0f) return null;
         float bestSquared = range * range;
         EnemyMovement nearest = null;

@@ -28,6 +28,10 @@ PrefabInstance:
       propertyPath: m_Color.r
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 3259243083440094668, guid: 764644d24879b48d6beeecb656ec9de6, type: 3}
+      propertyPath: m_Radius
+      value: 0.34
+      objectReference: {fileID: 0}
     - target: {fileID: 6044113961892191633, guid: 764644d24879b48d6beeecb656ec9de6, type: 3}
       propertyPath: m_LocalScale.x
       value: 0.64000005

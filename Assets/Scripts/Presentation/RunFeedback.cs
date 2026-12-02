@@ -135,10 +135,10 @@ public sealed class RunFeedback : MonoBehaviour
         {
             case Kind.Bolt: audioController.Play(ArenaSound.Bolt); break;
             case Kind.Pulse: audioController.Play(ArenaSound.Pulse); break;
-            case Kind.Impact: effects.Burst(item.position, new Color32(204,140,255,255), 5, 2.3f); break;
+            case Kind.Impact: effects.Burst(item.position, new Color32(204,140,255,255), 5, 1.55f); break;
             case Kind.Blade:
                 audioController.Play(ArenaSound.Blade);
-                effects.Burst(item.position, new Color32(212,239,255,255), 3, 2.6f);
+                effects.Burst(item.position, new Color32(212,239,255,255), 3, 1.9f);
                 break;
             case Kind.Wound:
                 audioController.Play(ArenaSound.Wound);
@@ -146,11 +146,11 @@ public sealed class RunFeedback : MonoBehaviour
                 break;
             case Kind.Death:
                 audioController.Play(ArenaSound.Death);
-                effects.Burst(item.position, new Color32(175,120,143,255), 7, 1.8f);
+                effects.Burst(item.position, new Color32(175,120,143,255), 7, 1.45f);
                 break;
             case Kind.Pickup:
                 audioController.Play(ArenaSound.Pickup);
-                effects.Burst(item.position, new Color32(112,252,241,255), 5, 1.7f);
+                effects.Burst(item.position, new Color32(112,252,241,255), 4, 1.1f);
                 break;
         }
     }

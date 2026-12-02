@@ -75,7 +75,7 @@ public static class RunSetup
         Bind(refs, "title", title);
         Bind(refs, "summary", summary);
         Bind(refs, "playAgain", button);
-        Bind(refs, "joystick", Find<OnScreenStick>().transform.parent.gameObject);
+        Bind(refs, "joystick", Find<FloatingJoystick>().gameObject);
         refs.ApplyModifiedProperties();
         Undo.RecordObject(panel.gameObject, "Hide results until run ends");
         panel.gameObject.SetActive(false);

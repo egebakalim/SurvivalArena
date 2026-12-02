@@ -1,3 +1,4 @@
+using Unity.Profiling;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -5,6 +6,8 @@ using UnityEngine;
 [RequireComponent(typeof(WeaponInventory))]
 public sealed class ArcanePulse : MonoBehaviour
 {
+    private static readonly ProfilerMarker PulseMarker = new("SurvivalArena.ArcanePulse");
+
     [SerializeField] private WeaponDefinition definition;
     [SerializeField] private EnemySpawner targets;
     [SerializeField] private LineRenderer ring;
@@ -37,6 +40,7 @@ public sealed class ArcanePulse : MonoBehaviour
         double now = Time.timeAsDouble;
         if (now >= nextCheck)
         {
+            using var sample = PulseMarker.Auto();
             targets.CollectInRadius(transform.position, Radius, victims);
             if (victims.Count > 0)
             {

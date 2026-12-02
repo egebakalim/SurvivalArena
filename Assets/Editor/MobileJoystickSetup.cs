@@ -22,7 +22,7 @@ public static class MobileJoystickSetup
         SceneManager.GetActiveScene().path == ScenePath;
 
     [MenuItem(Command)]
-    private static void SetUp()
+    public static void SetUp()
     {
         var scene = SceneManager.GetActiveScene();
         var roots = scene.GetRootGameObjects();
@@ -62,35 +62,44 @@ public static class MobileJoystickSetup
             safe.offsetMin = safe.offsetMax = Vector2.zero;
             ComponentFor<SafeAreaPanel>(safe.gameObject);
 
-            var background = Child(safe, "Joystick Background");
-            Place(background, new Vector2(0.5f, 0), new Vector2(0, 178), 260);
-            var handle = Child(background, "Joystick Handle");
-            Place(handle, Vector2.one * 0.5f, Vector2.zero, 110);
+            var region = Child(safe, "Movement Touch Region");
+            region.SetAsFirstSibling();
+            region.anchorMin = Vector2.zero;
+            region.anchorMax = new Vector2(1, .38f);
+            region.offsetMin = region.offsetMax = Vector2.zero;
+            var surface = ComponentFor<Image>(region.gameObject);
+            surface.color = Color.clear;
+            surface.canvasRenderer.cullTransparentMesh = false;
+            surface.raycastTarget = true;
 
+            var legacy = safe.Find("Joystick Background");
+            if (legacy) Undo.SetTransformParent(legacy, region, UndoLabel);
+            var background = Child(region, "Joystick Background");
+            Place(background, Vector2.one * .5f, Vector2.zero, 230);
+            var handle = Child(background, "Joystick Handle");
+            Place(handle, Vector2.one * .5f, Vector2.zero, 90);
             var knob = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
             var plate = ComponentFor<Image>(background.gameObject);
             plate.sprite = knob;
-            plate.color = new Color(0.15f, 0.22f, 0.30f, 0.55f);
+            plate.color = new Color32(74,65,70,165);
             plate.raycastTarget = false;
-
             var thumb = ComponentFor<Image>(handle.gameObject);
             thumb.sprite = knob;
-            thumb.color = new Color(0.9f, 0.95f, 1f, 0.9f);
-            thumb.raycastTarget = true;
-            // Isolated actions require the first hit to be the stick or its child.
-            // Extend the handle's hit box over the entire resting background.
-            thumb.raycastPadding = Vector4.one * -75f;
-            var stick = ComponentFor<OnScreenStick>(handle.gameObject);
-            stick.controlPath = "<Gamepad>/leftStick";
-            stick.movementRange = 75f;
-            stick.behaviour = OnScreenStick.Behaviour.ExactPositionWithStaticOrigin;
-            stick.useIsolatedInputActions = true;
-            // Screen positions from a resting mouse and a moving touch must not
-            // compete by magnitude. The package exposes this action in its Inspector.
-            var stickSettings = new SerializedObject(stick);
-            stickSettings.FindProperty("m_PointerMoveAction.m_Type").intValue =
-                (int)InputActionType.PassThrough;
-            stickSettings.ApplyModifiedProperties();
+            thumb.color = new Color32(225,195,139,235);
+            thumb.raycastTarget = false;
+            if (handle.TryGetComponent<OnScreenStick>(out var fixedStick)) Undo.DestroyObjectImmediate(fixedStick);
+            var stick = new SerializedObject(ComponentFor<FloatingJoystick>(region.gameObject));
+            RunSetup.Bind(stick, "plate", background);
+            RunSetup.Bind(stick, "thumb", handle);
+            stick.ApplyModifiedProperties();
+            background.gameObject.SetActive(false);
+            var runUI = safe.GetComponentInChildren<RunUI>(true);
+            if (runUI)
+            {
+                var settings = new SerializedObject(runUI);
+                RunSetup.Bind(settings, "joystick", region.gameObject);
+                settings.ApplyModifiedProperties();
+            }
 
             var system = systems.FirstOrDefault();
             if (system == null)

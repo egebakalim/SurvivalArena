@@ -44,6 +44,7 @@ public class WaveTests
         yield return new EnterPlayMode();
         yield return SceneManager.LoadSceneAsync("Assets/Scenes/GameScene.unity");
         yield return null;
+        StartGameFixture.ClickStart();
         var view = Camera.main;
         var player = One<PlayerMovement>().GetComponent<Rigidbody2D>();
         player.position = new Vector2(38, 38);
@@ -85,6 +86,7 @@ public class WaveTests
         yield return new EnterPlayMode();
         yield return SceneManager.LoadSceneAsync("Assets/Scenes/GameScene.unity");
         yield return null;
+        StartGameFixture.ClickStart();
         var run = One<GameManager>();
         var waves = One<WaveController>();
         var spawner = One<EnemySpawner>();
@@ -95,7 +97,7 @@ public class WaveTests
         var health = xp.GetComponent<Health>();
         var pools = Object.FindObjectsByType<EnemyPool>(FindObjectsSortMode.None).ToDictionary(p => p.Prefab.name);
         string[] names = { "Grunt", "Runner", "Brute" };
-        int[] warm = { 60, 24, 16 };
+        int[] warm = { 76, 24, 24 };
         int[] hp = { 20, 10, 60 };
         int[] rewards = { 5, 7, 15 };
         Assert.AreEqual(0, waves.Index);

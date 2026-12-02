@@ -59,8 +59,45 @@ public static class PolishSetup
         var overlay = Ensure<CanvasGroup>(edge.gameObject);
         overlay.alpha = 0;
         overlay.blocksRaycasts = overlay.interactable = false;
-        var music = AudioControl(safe, "Music", .03f, .26f, frame, font);
-        var sfx = AudioControl(safe, "Sound", .74f, .97f, frame, font);
+        var panel = Child(safe, "Pause Panel");
+        Stretch(panel);
+        panel.SetAsLastSibling();
+        Face(panel, frame, Color.white, true);
+        var options = Child(panel, "Options");
+        var confirmation = Child(panel, "Confirmation");
+        Stretch(options);
+        Stretch(confirmation);
+        Label(options, "Heading", font, "Paused", 76, .77f, 0, 100).color = Gold;
+        Label(confirmation, "Question", font, "Restart this run?", 64, .63f, 0, 100).color = Gold;
+        Label(confirmation, "Detail", font, "Current run progress will be lost.", 32, .56f, 0, 72).color = Ivory;
+
+        Button MenuButton(Transform parent, string name, float left, float bottom, float right, float top)
+        {
+            var rect = Child(parent, name);
+            Region(rect, left, bottom, right, top);
+            var face = Face(rect, frame, Color.white, true);
+            var button = Ensure<Button>(rect.gameObject);
+            button.targetGraphic = face;
+            var caption = Label(rect, "Caption", font, name, 38, .5f, 0, 64);
+            Stretch(caption.rectTransform);
+            Style(caption, 38, Ivory);
+            BindAll(Ensure<ButtonSound>(rect.gameObject), ("source", sound));
+            return button;
+        }
+        var pause = MenuButton(hud, "Pause", .81f, .9f, .98f, 1);
+        TopRow((RectTransform)pause.transform, .81f, .98f, -52, 76);
+        var resume = MenuButton(options, "Resume", .22f, .32f, .78f, .39f);
+        var restart = MenuButton(options, "Restart Run", .22f, .22f, .78f, .29f);
+        var confirm = MenuButton(confirmation, "Restart", .2f, .44f, .8f, .51f);
+        var cancel = MenuButton(confirmation, "Cancel", .2f, .34f, .8f, .41f);
+        var menu = Ensure<PauseMenu>(hud.gameObject);
+        BindAll(menu, ("run",run), ("panel",panel.gameObject), ("options",options.gameObject),
+            ("confirmation",confirmation.gameObject), ("pause",pause), ("resume",resume),
+            ("restart",restart), ("confirm",confirm), ("cancel",cancel));
+        panel.gameObject.SetActive(false);
+        confirmation.gameObject.SetActive(false);
+        var music = AudioControl(safe, options, "Music", .56f, frame, font);
+        var sfx = AudioControl(safe, options, "Sound", .42f, frame, font);
         var audioConfig = new SerializedObject(sound);
         Bind(audioConfig, "musicToggle", music.toggle);
         Bind(audioConfig, "musicVolume", music.slider);
@@ -80,9 +117,9 @@ public static class PolishSetup
             ("audioController",sound), ("effects",effects), ("shake",shake), ("edge",overlay),
             ("levelHeading",level.Find("Heading").GetComponent<TMP_Text>()));
 
-        RowText(hud.Find("Wave"), .04f,.32f, -54, 52, 35, Gold);
-        RowText(hud.Find("Timer"), .33f,.67f, -54, 62, 48, Ivory);
-        RowText(hud.Find("Kills"), .68f,.96f, -54, 52, 35, Gold);
+        RowText(hud.Find("Wave"), .02f,.27f, -54, 52, 35, Gold);
+        RowText(hud.Find("Timer"), .27f,.56f, -54, 62, 48, Ivory);
+        RowText(hud.Find("Kills"), .56f,.80f, -54, 52, 35, Gold);
         Bar(safe.Find("Player Health"), .04f,.49f, "Fill",new Color32(147,51,72,255));
         var hpText = safe.Find("Player Health/Health Label").GetComponent<Text>();
         Undo.RecordObject(hpText, "Style health text");
@@ -110,8 +147,9 @@ public static class PolishSetup
             Style(caption, 39, Ivory);
             BindAll(Ensure<ButtonSound>(button.gameObject), ("source",sound));
         }
-        Tint(safe.Find("Joystick Background"),new Color32(74,65,70,165));
-        Tint(safe.Find("Joystick Background/Joystick Handle"),new Color32(225,195,139,235));
+        MobileJoystickSetup.SetUp();
+        Tint(safe.Find("Movement Touch Region/Joystick Background"),new Color32(74,65,70,165));
+        Tint(safe.Find("Movement Touch Region/Joystick Background/Joystick Handle"),new Color32(225,195,139,235));
         // A previous scene revision may have the gameplay ring but no artwork child.
         var pulse = new SerializedObject(Find<ArcanePulse>());
         var ring = (LineRenderer)pulse.FindProperty("ring").objectReferenceValue;
@@ -137,20 +175,18 @@ public static class PolishSetup
             pulse.ApplyModifiedProperties();
         }
 
+        ArtworkSetup.ConfigureLandscapeAndSize(Find<ArenaBounds>());
         EditorSceneManager.MarkSceneDirty(scene);
         if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save GameScene.");
     }
 
-    private static (Toggle toggle, Slider slider, TMP_Text label) AudioControl(RectTransform safe, string title,
-        float left, float right, Sprite frame, TMP_FontAsset font)
+    private static (Toggle toggle, Slider slider, TMP_Text label) AudioControl(RectTransform safe, RectTransform options,
+        string title, float bottom, Sprite frame, TMP_FontAsset font)
     {
-        var root = Child(safe, title + " Control");
-        // Accessible even with a result or upgrade panel open, clear of the centered stick.
-        root.SetAsLastSibling();
-        root.anchorMin = new Vector2(left,0);
-        root.anchorMax = new Vector2(right,0);
-        root.offsetMin = new Vector2(0,26);
-        root.offsetMax = new Vector2(0,158);
+        var previous = safe.Find(title + " Control");
+        if (previous) Undo.SetTransformParent(previous, options, "Move audio controls into pause menu");
+        var root = Child(options, title + " Control");
+        Region(root, .18f, bottom, .82f, bottom + .11f);
         var top = Child(root, "Mute");
         Region(top, 0,.49f,1,1);
         var face = Face(top, frame, Color.white,true);

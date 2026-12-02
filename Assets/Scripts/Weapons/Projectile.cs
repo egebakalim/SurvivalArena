@@ -5,7 +5,7 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public sealed class Projectile : MonoBehaviour
 {
-    [SerializeField, Min(0.01f)] private float hitRadius = 0.14f;
+    [SerializeField, Min(0.01f)] private float hitRadius = .055f;
     [SerializeField] private Transform visual;
     private readonly List<RaycastHit2D> hits = new(8);
     private Rigidbody2D body;
@@ -57,11 +57,10 @@ public sealed class Projectile : MonoBehaviour
                 return;
             }
             if (!other.TryGetComponent<EnemyMovement>(out var enemy) || !enemy.IsTargetable) continue;
-            if (!other.TryGetComponent<IDamageable>(out var receiver)) continue;
 
             flying = false;
             Vector2 point = hits[i].point;
-            receiver.TryApplyDamage(damage);
+            enemy.DamageReceiver.TryApplyDamage(damage);
             Impact(point);
             return;
         }

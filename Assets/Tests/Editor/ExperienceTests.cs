@@ -47,13 +47,15 @@ public class ExperienceTests
         yield return new EnterPlayMode();
         var load = SceneManager.LoadSceneAsync("Assets/Scenes/GameScene.unity");
         while (!load.isDone) yield return null;
+        yield return null;
+        StartGameFixture.ClickStart();
         yield return Until(() => One<GameManager>().State == GameState.Playing);
         One<AutoWeapon>().enabled = false;
         One<EnemySpawner>().enabled = false;
         var definition = AssetDatabase.LoadAssetAtPath<EnemyDefinition>("Assets/Enemies/Grunt.asset");
         var xp = One<PlayerExperience>();
         var gems = One<ExperienceGemPool>();
-        Assert.AreEqual(100, gems.InactiveCount);
+        Assert.AreEqual(168, gems.InactiveCount);
         Assert.AreEqual(0, gems.ActiveCount);
         Assert.AreEqual(5, definition.ExperienceReward);
         Assert.IsFalse(xp.TryAddExperience(0));
@@ -124,7 +126,7 @@ public class ExperienceTests
         Assert.AreEqual(0, One<PlayerExperience>().CurrentExperience);
         Assert.AreEqual(0, One<PlayerExperience>().TotalCollectedExperience);
         Assert.AreEqual(0, One<ExperienceGemPool>().ActiveCount);
-        Assert.AreEqual(100, One<ExperienceGemPool>().InactiveCount);
+        Assert.AreEqual(168, One<ExperienceGemPool>().InactiveCount);
         StringAssert.Contains("0 / 20", One<ExperienceHUD>().GetComponentInChildren<TMP_Text>().text);
         Object.Destroy(alt);
         yield return new ExitPlayMode();
@@ -136,6 +138,8 @@ public class ExperienceTests
         yield return new EnterPlayMode();
         var load = SceneManager.LoadSceneAsync("Assets/Scenes/GameScene.unity");
         while (!load.isDone) yield return null;
+        yield return null;
+        StartGameFixture.ClickStart();
         yield return Until(() => One<GameManager>().State == GameState.Playing);
         var manager = One<GameManager>();
         var xp = One<PlayerExperience>();

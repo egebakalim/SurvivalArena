@@ -136,3 +136,33 @@ crashlytics-build.properties
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Local diagnostics, IDE state and release exports
+/ProfilerCaptures/
+/TestResults/
+*.raw
+*.data.raw
+*.xcuserstate
+xcuserdata/
+.DS_Store
+__pycache__/
+.vscode/*.local.*
+/SurvivalArena-Web-*.zip
+
+# Local signing material and environment overrides
+*.p12
+*.pfx
+*.p8
+*.key
+*.mobileprovision
+*.provisionprofile
+*.keystore
+*.jks
+.env
+.env.*
+!.env.example
+*.pem
+*.keychain-db
+/.idea/
+/.vscode/*.workspace
+/BenchmarkResults/

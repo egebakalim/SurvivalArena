@@ -7,7 +7,7 @@ public sealed class CameraFollow : MonoBehaviour
     [SerializeField] private Transform player;
     [SerializeField] private ArenaBounds arena;
     [SerializeField, Min(0f)] private float smoothingTime = 0.15f;
-    [SerializeField, Min(0.01f)] private float preferredOrthographicSize = 7f;
+    [SerializeField, Min(0.01f)] private float preferredOrthographicSize = 9f;
 
     private Camera view;
     private Vector3 velocity;

@@ -51,6 +51,7 @@ public class WeaponTests
         yield return new EnterPlayMode();
         yield return SceneManager.LoadSceneAsync("Assets/Scenes/GameScene.unity");
         yield return null;
+        StartGameFixture.ClickStart();
         var bolt = One<AutoWeapon>();
         var orbit = One<OrbitingBlades>();
         var pulse = One<ArcanePulse>();

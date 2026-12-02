@@ -4,5 +4,7 @@ public enum GameState
     Playing,
     GameOver,
     Victory,
-    LevelUp
+    LevelUp,
+    Paused,
+    MainMenu
 }

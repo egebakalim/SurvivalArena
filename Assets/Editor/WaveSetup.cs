@@ -40,11 +40,11 @@ public static class WaveSetup
         RunSetup.Bind(config, "waves", controller);
         var slots = config.FindProperty("variants");
         slots.arraySize = 3;
-        BindSlot(0, grunt, AssetDatabase.LoadAssetAtPath<EnemyDefinition>(Folder + "Grunt.asset"), 60);
+        BindSlot(0, grunt, AssetDatabase.LoadAssetAtPath<EnemyDefinition>(Folder + "Grunt.asset"), 76);
         BindSlot(1, GetPrefab(grunt, "Runner", "HexagonPointTop", new Color32(255, 222, 57, 255), .8f),
             GetDefinition("Runner", 10, 3.8f, 8, .8f, 7), 24);
         BindSlot(2, GetPrefab(grunt, "Brute", "HexagonFlatTop", new Color32(174, 94, 211, 255), 1.4f),
-            GetDefinition("Brute", 60, 1.4f, 20, 1.2f, 15), 16);
+            GetDefinition("Brute", 60, 1.4f, 20, 1.2f, 15), 24);
         config.ApplyModifiedProperties();
 
         var label = RunSetup.Label(Find<RunUI>().transform, "Wave", AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(RunSetup.FontPath),

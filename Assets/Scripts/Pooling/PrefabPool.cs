@@ -1,9 +1,13 @@
+using Unity.Profiling;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Pool;
 
 public abstract class PrefabPool<T> : MonoBehaviour where T : Component
 {
+    private static readonly ProfilerMarker RentMarker = new("SurvivalArena.PoolAcquire");
+    private static readonly ProfilerMarker ReleaseMarker = new("SurvivalArena.PoolRelease");
+
     [SerializeField] private T prefab;
     [SerializeField, Min(0)] protected int prewarmCount = 60;
     [SerializeField, Min(1)] protected int maxRetained = 60;
@@ -47,12 +51,14 @@ public abstract class PrefabPool<T> : MonoBehaviour where T : Component
         // The inactive parent suppresses Awake/OnEnable even for an active prefab.
         var item = Instantiate(prefab, storage, false);
         item.gameObject.SetActive(false);
+        item.transform.SetParent(transform, false);
         TotalCreated++;
         return item;
     }
 
     protected bool TryRent(Vector2 position, out T item)
     {
+        using var sample = RentMarker.Auto();
         item = null;
         if (stock == null || !isActiveAndEnabled || leased.Count >= maxActive) return false;
         if (stock.CountInactive == 0) RuntimeExpansions++;
@@ -60,7 +66,6 @@ public abstract class PrefabPool<T> : MonoBehaviour where T : Component
         item = stock.Get();
         leased.Add(item);
         PeakActive = Mathf.Max(PeakActive, leased.Count);
-        item.transform.SetParent(transform, false);
         item.transform.SetPositionAndRotation(position, Quaternion.identity);
         return true;
     }
@@ -81,11 +86,11 @@ public abstract class PrefabPool<T> : MonoBehaviour where T : Component
 
     internal bool Return(T item)
     {
+        using var sample = ReleaseMarker.Auto();
         // Ownership is checked in player builds too. Remove the lease before callbacks run.
         if (stock == null || !leased.Remove(item)) return false;
         item.gameObject.SetActive(false);
         ClearRuntimeState(item);
-        item.transform.SetParent(storage, false);
         stock.Release(item);
         return true;
     }

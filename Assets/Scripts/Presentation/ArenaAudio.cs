@@ -75,10 +75,10 @@ public sealed class ArenaAudio : MonoBehaviour
 
     private void Refresh()
     {
-        music.volume = musicOn ? musicGain * (state == GameState.LevelUp ? .12f : .25f) : 0f;
+        music.volume = musicOn ? musicGain * (state is GameState.LevelUp or GameState.Paused ? .12f : .25f) : 0f;
         foreach (var voice in voices) voice.volume = soundOn ? .15f * soundGain : 0f;
-        musicLabel.text = musicOn ? "Music on" : "Music off";
-        soundLabel.text = soundOn ? "Sound on" : "Sound off";
+        musicLabel.text = musicOn ? $"Music   {Mathf.RoundToInt(musicGain * 100)}%" : "Music muted";
+        soundLabel.text = soundOn ? $"Effects   {Mathf.RoundToInt(soundGain * 100)}%" : "Effects muted";
     }
 
     public void SetState(GameState value)

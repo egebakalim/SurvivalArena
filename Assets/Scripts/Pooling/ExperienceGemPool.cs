@@ -15,7 +15,7 @@ public sealed class ExperienceGemPool : PrefabPool<ExperienceGem>
 
     private void Reset()
     {
-        prewarmCount = 100;
+        prewarmCount = 168;
         maxRetained = 300;
         maxActive = 300;
     }

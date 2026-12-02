@@ -1,3 +1,4 @@
+using Unity.Profiling;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -5,10 +6,12 @@ using UnityEngine;
 [RequireComponent(typeof(WeaponInventory), typeof(Rigidbody2D))]
 public sealed class OrbitingBlades : MonoBehaviour
 {
+    private static readonly ProfilerMarker BladesMarker = new("SurvivalArena.OrbitingBlades");
+
     [SerializeField] private WeaponDefinition definition;
     [SerializeField] private SpriteRenderer[] blades;
     [SerializeField, Min(1f)] private float degreesPerSecond = 180f;
-    [SerializeField, Min(.01f)] private float bladeHitRadius = .34f;
+    private static readonly Vector2 BladeFootprint = new(.52f, .18f);
     private WeaponInventory inventory;
     private Rigidbody2D body;
     private readonly List<Collider2D> hits = new(16);
@@ -32,12 +35,14 @@ public sealed class OrbitingBlades : MonoBehaviour
     private void FixedUpdate()
     {
         if (!inventory.CanAttack(WeaponKind.OrbitingBlades)) return;
+        using var sample = BladesMarker.Auto();
         double now = Time.fixedTimeAsDouble;
         for (int i = 0; i < BladeCount; i++)
         {
             // At 180 degrees/s the tip advances only 3.6 degrees per default physics step.
-            Vector2 center = body.position + Offset(Angle(now, i));
-            Physics2D.OverlapCircle(center, bladeHitRadius, filter, hits);
+            float angle = Angle(now, i);
+            Vector2 center = body.position + Offset(angle);
+            Physics2D.OverlapCapsule(center, BladeFootprint, CapsuleDirection2D.Horizontal, angle, filter, hits);
             foreach (var hit in hits)
             {
                 var other = hit.attachedRigidbody;

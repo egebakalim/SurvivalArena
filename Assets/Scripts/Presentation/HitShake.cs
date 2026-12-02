@@ -23,7 +23,7 @@ public sealed class HitShake : MonoBehaviour
         if (camera != view || !arena || Time.timeScale <= 0) return;
         float t = (float)(Time.timeAsDouble - started) / .16f;
         if (t >= 1 || t < 0) return;
-        Vector2 offset = new Vector2(Mathf.Sin(t * 24f), Mathf.Sin(t * 33f)) * (.075f * (1f-t));
+        Vector2 offset = new Vector2(Mathf.Sin(t * 24f), Mathf.Sin(t * 33f)) * (.05f * (1f-t));
         Vector2 center = view.transform.position;
         var limits = arena.CenterLimits(new Vector2(view.orthographicSize * view.aspect, view.orthographicSize));
         var end = center + offset;
