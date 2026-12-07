@@ -13,6 +13,8 @@ public sealed class LevelUpUI : MonoBehaviour
     [SerializeField] private Button[] buttons;
     [SerializeField] private TMP_Text[] labels;
 
+    [SerializeField] private PanelEntrance entrance;
+
     private int shownVersion;
     private UnityAction[] clicks;
     private double acceptAfter;
@@ -50,6 +52,7 @@ public sealed class LevelUpUI : MonoBehaviour
 
     private void ShowOffer()
     {
+        if (entrance) entrance.Play();
         shownVersion = upgrades.OfferVersion;
         level.text = $"Level {upgrades.Experience.Level}";
         // Ignore a lingering tap or double-click as a fresh set of cards appears.
@@ -74,7 +77,7 @@ public sealed class LevelUpUI : MonoBehaviour
 
     private void Update()
     {
-        if (!panel.activeSelf || acceptAfter < 0 || Time.unscaledTimeAsDouble < acceptAfter) return;
+        if (!panel.activeSelf || (entrance && entrance.IsPlaying) || acceptAfter < 0 || Time.unscaledTimeAsDouble < acceptAfter) return;
         acceptAfter = -1;
         for (int i = 0; i < upgrades.Choices.Count; i++) buttons[i].interactable = true;
     }

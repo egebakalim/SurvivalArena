@@ -11,6 +11,131 @@ using UnityEngine.UI;
 public class PolishTests
 {
     [UnityTest]
+    public IEnumerator MenuBackdropFillsCanvasAndLevelUpEasesWhilePaused()
+    {
+        yield return new EnterPlayMode();
+        yield return SceneManager.LoadSceneAsync("Assets/Scenes/GameScene.unity");
+        yield return null;
+        var safe = Object.FindFirstObjectByType<SafeAreaPanel>();
+        var canvas = safe.GetComponentInParent<Canvas>();
+        var backdrop = Object.FindFirstObjectByType<CanvasBackdrop>();
+        Assert.IsNotNull(backdrop);
+        safe.enabled = false;
+        var safeRect = (RectTransform)safe.transform;
+        safeRect.anchorMin = new Vector2(.05f, .08f);
+        safeRect.anchorMax = new Vector2(.95f, .94f);
+        Canvas.ForceUpdateCanvases();
+        backdrop.SendMessage("LateUpdate");
+        var expected = new Vector3[4];
+        var actual = new Vector3[4];
+        ((RectTransform)canvas.transform).GetWorldCorners(expected);
+        ((RectTransform)backdrop.transform).GetWorldCorners(actual);
+        for (int i = 0; i < 4; i++) Assert.Less(Vector3.Distance(expected[i], actual[i]), .1f);
+        Assert.IsTrue(backdrop.GetComponent<Image>().raycastTarget);
+        Assert.IsNull(backdrop.GetComponent<Image>().sprite);
+        safe.enabled = true;
+        StartGameFixture.ClickStart();
+        var run = Object.FindFirstObjectByType<GameManager>();
+        run.EnemySpawner.enabled = false;
+        Object.FindFirstObjectByType<AutoWeapon>().enabled = false;
+        var xp = Object.FindFirstObjectByType<PlayerExperience>();
+        xp.TryAddExperience(50); // Two offers exercise entrance replay and the double-click guard.
+        yield return null;
+        yield return null;
+        Assert.AreEqual(GameState.LevelUp, run.State);
+        Assert.AreEqual(0, Time.timeScale);
+        var entrance = Object.FindFirstObjectByType<PanelEntrance>();
+        var content = (RectTransform)entrance.transform;
+        var group = entrance.GetComponent<CanvasGroup>();
+        Assert.IsTrue(entrance.IsPlaying);
+        Assert.Less(group.alpha, 1);
+        Assert.Less(content.anchoredPosition.y, 0);
+        yield return new WaitForSecondsRealtime(.45f);
+        Assert.IsFalse(entrance.IsPlaying);
+        Assert.AreEqual(1f, group.alpha);
+        Assert.AreEqual(Vector2.zero, content.anchoredPosition);
+        var button = content.Find("Choice 1").GetComponent<Button>();
+        Assert.IsTrue(button.interactable);
+        button.onClick.Invoke();
+        button.onClick.Invoke();
+        Assert.AreEqual(1, xp.PendingSelections);
+        Assert.IsTrue(entrance.IsPlaying);
+        Assert.IsFalse(group.interactable);
+        Assert.Less(group.alpha, 1f);
+        yield return new WaitForSecondsRealtime(.45f);
+        button.onClick.Invoke();
+        Assert.AreEqual(GameState.Playing, run.State);
+        Assert.AreEqual(Vector2.zero, content.anchoredPosition);
+        Assert.AreEqual(1f, group.alpha);
+        yield return new ExitPlayMode();
+    }
+
+    [UnityTest]
+    public IEnumerator ShakeIsBoundedRestoresCameraAndClearsOnPause()
+    {
+        yield return new EnterPlayMode();
+        yield return SceneManager.LoadSceneAsync("Assets/Scenes/GameScene.unity");
+        yield return null;
+        StartGameFixture.ClickStart();
+        var run = Object.FindFirstObjectByType<GameManager>();
+        run.EnemySpawner.enabled = false;
+        Object.FindFirstObjectByType<AutoWeapon>().enabled = false;
+        var camera = Camera.main;
+        var shake = camera.GetComponent<HitShake>();
+        var position = camera.transform.position;
+        var normal = camera.worldToCameraMatrix;
+        var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        void RenderCallback(string method) => typeof(HitShake).GetMethod(method, flags).Invoke(shake,
+            new object[] { default(UnityEngine.Rendering.ScriptableRenderContext), camera });
+
+        shake.Clear();
+        shake.KickAt(new Vector2(1000, 1000), .28f);
+        RenderCallback("Begin");
+        Assert.AreEqual(normal, camera.worldToCameraMatrix, "Offscreen kills must not shake the camera.");
+        shake.Kick(.28f);
+        shake.Kick(.65f); // A pulse must override a minor kill in the same frame.
+        RenderCallback("Begin");
+        var pulse = camera.worldToCameraMatrix;
+        Assert.AreNotEqual(normal, pulse);
+        RenderCallback("End");
+        Assert.AreEqual(normal, camera.worldToCameraMatrix);
+        for (int i = 0; i < 100; i++) shake.Kick(.28f);
+        RenderCallback("Begin");
+        Assert.AreEqual(pulse, camera.worldToCameraMatrix, "A crowd cannot add unbounded displacement.");
+        Assert.AreEqual(position, camera.transform.position);
+        RenderCallback("End");
+
+        var arena = Object.FindFirstObjectByType<ArenaBounds>();
+        var limits = arena.CenterLimits(new Vector2(camera.orthographicSize * camera.aspect, camera.orthographicSize));
+        foreach (var corner in new[] { limits.min, limits.max,
+            new Vector2(limits.xMin, limits.yMax), new Vector2(limits.xMax, limits.yMin) })
+        {
+            camera.transform.position = new Vector3(corner.x, corner.y, -10);
+            shake.Kick();
+            RenderCallback("Begin");
+            var rendered = camera.cameraToWorldMatrix.MultiplyPoint3x4(Vector3.zero);
+            Assert.That(rendered.x, Is.InRange(limits.xMin - .001f, limits.xMax + .001f));
+            Assert.That(rendered.y, Is.InRange(limits.yMin - .001f, limits.yMax + .001f));
+            RenderCallback("End");
+        }
+        camera.transform.position = position;
+        run.Pause();
+        RenderCallback("Begin");
+        Assert.AreEqual(normal, camera.worldToCameraMatrix);
+        run.Resume();
+        RenderCallback("Begin");
+        Assert.AreEqual(normal, camera.worldToCameraMatrix, "Resume must not replay an old shake.");
+        shake.Kick();
+        double deadline = Time.timeAsDouble + .2;
+        while (Time.timeAsDouble < deadline) yield return null;
+        normal = camera.worldToCameraMatrix;
+        RenderCallback("Begin");
+        Assert.AreEqual(normal, camera.worldToCameraMatrix, "The shake must expire.");
+        RenderCallback("End");
+        yield return new ExitPlayMode();
+    }
+
+    [UnityTest]
     public IEnumerator OverkillFlashAndNumbersSurviveEnemyReuse()
     {
         yield return new EnterPlayMode();

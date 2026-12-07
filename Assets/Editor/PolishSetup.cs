@@ -32,7 +32,8 @@ public static class PolishSetup
         var red = Border("HitEdge", 26);
         var safe = (RectTransform)Find<SafeAreaPanel>().transform;
         var hud = (RectTransform)Find<RunUI>().transform;
-        var level = safe.Find("LevelUpPanel");
+        var levelPanel = safe.Find("LevelUpPanel");
+        var level = UITransitionSetup.ConfigureLevelUp(Find<LevelUpUI>());
         var results = safe.Find("Run Results");
         var existing = roots.SingleOrDefault(r => r.name == "Run Presentation");
         if (!existing)
@@ -127,7 +128,7 @@ public static class PolishSetup
         Bar(hud.Find("Experience Bar"), .51f,.96f, "Experience Fill",new Color32(44,109,135,255));
         Style(hud.Find("Experience Bar/Experience Label").GetComponent<TMP_Text>(), 29, Ivory);
         RowText(hud.Find("Weapons"), .04f,.96f,-172,44,28, Gold);
-        Face((RectTransform)level, frame, new Color32(202,201,222,249), true);
+        Face((RectTransform)levelPanel, frame, new Color32(202,201,222,249), true);
         Face((RectTransform)results, frame, new Color32(202,201,222,249), true);
         Style(level.Find("Heading").GetComponent<TMP_Text>(), 70, Gold);
         Style(level.Find("Level").GetComponent<TMP_Text>(), 40, Ivory);

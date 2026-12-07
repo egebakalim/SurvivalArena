@@ -69,6 +69,7 @@ public sealed class RunFeedback : MonoBehaviour
         count = hurt = 0;
         selected = newOffer = false;
         if (edge) edge.alpha = 0;
+        if (shake) shake.Clear();
     }
 
     // Gameplay callbacks only copy values. Cosmetic capacity and rendering failures cannot interrupt a kill or award.
@@ -85,7 +86,11 @@ public sealed class RunFeedback : MonoBehaviour
     private void Blade(Vector2 point) => Add(Kind.Blade, point);
     private void Pulse() => Add(Kind.Pulse);
     private void Pickup(Vector2 point) => Add(Kind.Pickup, point);
-    private void State(GameState value) => stateDirty = true;
+    private void State(GameState value)
+    {
+        stateDirty = true;
+        if (value != GameState.Playing) shake.Clear();
+    }
     private void Offer() => newOffer = true;
     private void Choose() => selected = true;
 
@@ -93,14 +98,14 @@ public sealed class RunFeedback : MonoBehaviour
     {
         var state = run.State;
         bool ended = state == GameState.Victory || state == GameState.GameOver;
-        if (!ended)
+        if (state == GameState.Playing)
             for (int i = 0; i < count; i++) Present(pending[i]);
         count = 0;
         if (hurt > 0)
         {
             audioController.Play(ArenaSound.PlayerHurt);
             edge.alpha = .65f;
-            if (hurt >= 10) shake.Kick();
+            if (state == GameState.Playing) shake.Kick();
             hurt = 0;
         }
         if (selected) audioController.Play(ArenaSound.Choose);
@@ -134,7 +139,10 @@ public sealed class RunFeedback : MonoBehaviour
         switch (item.kind)
         {
             case Kind.Bolt: audioController.Play(ArenaSound.Bolt); break;
-            case Kind.Pulse: audioController.Play(ArenaSound.Pulse); break;
+            case Kind.Pulse:
+                audioController.Play(ArenaSound.Pulse);
+                shake.Kick(.65f);
+                break;
             case Kind.Impact: effects.Burst(item.position, new Color32(204,140,255,255), 5, 1.55f); break;
             case Kind.Blade:
                 audioController.Play(ArenaSound.Blade);
@@ -145,6 +153,7 @@ public sealed class RunFeedback : MonoBehaviour
                 effects.Number(item.position, item.amount);
                 break;
             case Kind.Death:
+                shake.KickAt(item.position, .28f);
                 audioController.Play(ArenaSound.Death);
                 effects.Burst(item.position, new Color32(175,120,143,255), 7, 1.45f);
                 break;

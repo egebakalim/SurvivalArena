@@ -72,13 +72,14 @@ public static class LevelUpSetup
         var backdrop = Component<Image>(panel);
         backdrop.color = new Color32(15, 28, 40, 248);
         backdrop.raycastTarget = true;
-        Text(panel, "Heading", font, "LEVEL UP", 70, .74f, .86f);
-        var level = Text(panel, "Level", font, "Level 2", 40, .67f, .74f);
+        var content = UITransitionSetup.LevelContent(panel);
+        Text(content, "Heading", font, "LEVEL UP", 70, .74f, .86f);
+        var level = Text(content, "Level", font, "Level 2", 40, .67f, .74f);
         var buttons = new Button[3];
         var labels = new TMP_Text[3];
         for (int i = 0; i < buttons.Length; i++)
         {
-            var rect = Child(panel, $"Choice {i + 1}");
+            var rect = Child(content, $"Choice {i + 1}");
             float top = .65f - i * .17f;
             Anchors(rect, .08f, top - .145f, top);
             var face = Component<Image>(rect);
@@ -96,6 +97,7 @@ public static class LevelUpSetup
         AssignArray(view, "buttons", buttons);
         AssignArray(view, "labels", labels);
         view.ApplyModifiedProperties();
+        UITransitionSetup.ConfigureLevelUp(view.targetObject as LevelUpUI);
         Undo.RecordObject(panel.gameObject, "Hide level-up panel");
         panel.gameObject.SetActive(false);
         AssetDatabase.SaveAssets();
